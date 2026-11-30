@@ -29,6 +29,7 @@ function clientError(error: unknown) {
   if (
     message.includes("platform admin") ||
     message.includes("temporary password") ||
+    message.includes("already belongs to") ||
     message.includes("duplicate key") ||
     message.includes("is not a role")
   ) {
@@ -147,13 +148,71 @@ router.post("/users", async (c) => {
       action: "user.upsert",
       target_type: "user",
       target_id: user.id,
-      metadata: { email: body.email, role, unit_id: body.unit_id || null },
+      metadata: { email: body.email, role, unit_id: body.unit_id || null, password_reset: user.password_reset },
     });
     return c.json({ user }, 201);
   } catch (error) {
     const next = clientError(error);
     return c.json(next.body, next.status);
   }
+});
+
+// Change a member's role or unit without removing them, so their account,
+// password and signed-in devices stay as they are.
+router.put("/users/:user_id", async (c) => {
+  const organizationId = organizationIdFor(c);
+  const userId = Number(c.req.param("user_id"));
+  if (!Number.isInteger(userId)) return c.json({ error: "Invalid person." }, 400);
+  const body = await c.req.json().catch(() => ({}));
+  const existing = (await db.getMembershipsForUser(userId)).find(
+    (row: any) => Number(row.organization_id) === Number(organizationId),
+  );
+  if (!existing) return c.json({ error: "That user is not a member of this organization." }, 404);
+
+  let role: string;
+  try {
+    role = normalizeOrgRole(body.role, existing.role);
+  } catch (error) {
+    return c.json(jsonError(error), 400);
+  }
+  const unitId = body.unit_id === undefined ? existing.unit_id ?? null : body.unit_id ? Number(body.unit_id) : null;
+  if (await unitOutsideOrganization(organizationId, unitId)) return c.json(UNIT_NOT_FOUND, 400);
+  const wanted = body.scope_level ?? existing.scope_level;
+  const scopeLevel = !unitId
+    ? "organization"
+    : !isPlatformAdmin(c) && managesOnlyOneUnit(membership(c))
+      ? "unit"
+      : wanted === "organization" ? "organization" : "unit";
+
+  if (!isPlatformAdmin(c)) {
+    const refusal = orgMemberChangeError({
+      actor: membership(c),
+      actorUserId: actor(c),
+      targetUserId: userId,
+      target: existing,
+      next: { role, unit_id: unitId },
+    });
+    if (refusal) return c.json({ error: refusal }, 403);
+  }
+
+  const updated = await db.updateOrganizationMembership(organizationId, userId, {
+    role,
+    unit_id: unitId,
+    scope_level: scopeLevel,
+  });
+  if (!updated) return c.json({ error: "That user is not a member of this organization." }, 404);
+  await db.createAuditLog({
+    organization_id: organizationId,
+    actor_user_id: actor(c),
+    action: "user.role_change",
+    target_type: "user",
+    target_id: userId,
+    metadata: {
+      from: { role: existing.role, unit_id: existing.unit_id ?? null, scope_level: existing.scope_level },
+      to: { role, unit_id: unitId, scope_level: scopeLevel },
+    },
+  });
+  return c.json({ ok: true, role, unit_id: unitId, scope_level: scopeLevel });
 });
 
 router.delete("/users/:user_id", async (c) => {

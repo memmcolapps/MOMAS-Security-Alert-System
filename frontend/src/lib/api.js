@@ -506,6 +506,13 @@ export function addOrgAdminUser(payload, orgId) {
   });
 }
 
+export function updateOrgAdminUser(userId, payload, orgId) {
+  return request(orgPath(`/api/org/users/${userId}`, orgId), {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function removeOrgAdminUser(userId, orgId) {
   return request(orgPath(`/api/org/users/${userId}`, orgId), {
     method: "DELETE",

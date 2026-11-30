@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Smartphone, Trash2, UserPlus, X } from "lucide-react";
+import { Plus, Smartphone, Trash2, UserCog, UserPlus, X } from "lucide-react";
 import { useState } from "react";
-import { addOrgAdminUser, createOrgUnit, deleteOrgUnit, getOrgSecurity, removeOrgAdminUser } from "../../lib/api";
+import { addOrgAdminUser, createOrgUnit, deleteOrgUnit, getOrgSecurity, removeOrgAdminUser, updateOrgAdminUser } from "../../lib/api";
 import { PersonDevicesPanel } from "../security/PersonDevicesPanel";
 import { NIGERIAN_STATES, ORG_ROLES, orgRoleLabel } from "../../lib/domain";
-import { Empty, Field, List, SkeletonRows, formatDateTime, plural, unitOptionLabel } from "./shared";
+import { Empty, Field, List, SidePanel, SkeletonRows, formatDateTime, plural, unitOptionLabel } from "./shared";
 
 function useOrgRefresh(ctx) {
   const queryClient = useQueryClient();
@@ -155,6 +155,29 @@ export function PeopleTab({ ctx, users, units, loading }) {
     },
   });
   const removeMutation = useMutation({ mutationFn: (userId) => removeOrgAdminUser(userId, ctx.orgId), onSuccess: refresh });
+  const [editing, setEditing] = useState(null);
+  const queryClient = useQueryClient();
+  // The new role shows at once; if the server refuses, the row goes back.
+  const roleMutation = useMutation({
+    mutationFn: ({ user, next }) => updateOrgAdminUser(user.id, next, ctx.orgId),
+    onMutate: async ({ user, next }) => {
+      setEditing(null);
+      await queryClient.cancelQueries({ queryKey: ctx.orgKey });
+      const previous = queryClient.getQueryData(ctx.orgKey);
+      const unit = units.find((entry) => String(entry.id) === String(next.unit_id));
+      queryClient.setQueryData(ctx.orgKey, (data) => data && {
+        ...data,
+        users: (data.users || []).map((row) => row.id === user.id
+          ? { ...row, role: next.role, unit_id: next.unit_id, scope_level: next.scope_level, unit_name: unit?.name || null }
+          : row),
+      });
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(ctx.orgKey, context.previous);
+    },
+    onSettled: refresh,
+  });
 
   return (
     <section className="space-y-4">
@@ -216,9 +239,19 @@ export function PeopleTab({ ctx, users, units, loading }) {
             <div className="min-w-0">
               <h3 className="text-sm text-neutral-100">{user.name || user.email}</h3>
               <p className="text-[11px] text-neutral-500">{user.email} · {orgRoleLabel(user.role)} · {user.unit_name || "Whole organization"}</p>
+              {roleMutation.error && roleMutation.variables?.user.id === user.id ? (
+                <p className="mt-1 text-[11px] text-ops-red">{roleMutation.error.message}</p>
+              ) : null}
             </div>
             {ctx.canManage ? (
               <div className="ml-auto flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] text-neutral-300 hover:border-white/25 hover:text-neutral-100"
+                  onClick={() => setEditing(user)}
+                >
+                  <UserCog size={11} /> Change role
+                </button>
                 {Number(user.pending_devices) ? (
                   <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                     {plural(Number(user.pending_devices), "device")} waiting
@@ -252,6 +285,15 @@ export function PeopleTab({ ctx, users, units, loading }) {
         {!loading && !users.length ? <Empty>No people yet.</Empty> : null}
         {removeMutation.error ? <p className="px-4 py-2 text-[11px] text-ops-red">{removeMutation.error.message}</p> : null}
       </List>
+      {editing ? (
+        <ChangeRolePanel
+          person={editing}
+          units={units}
+          saving={roleMutation.isPending}
+          onClose={() => setEditing(null)}
+          onSave={(next) => roleMutation.mutate({ user: editing, next })}
+        />
+      ) : null}
       {devicesOf ? (
         <PersonDevicesPanel
           scope={{ orgId: ctx.orgId }}
@@ -262,6 +304,62 @@ export function PeopleTab({ ctx, users, units, loading }) {
         />
       ) : null}
     </section>
+  );
+}
+
+// Role, unit and what they can see, changed in place. The account, password
+// and signed-in devices stay as they are.
+function ChangeRolePanel({ person, units, saving, onClose, onSave }) {
+  const [form, setForm] = useState({
+    role: person.role || "viewer",
+    unit_id: person.unit_id ? String(person.unit_id) : "",
+    scope_level: person.scope_level === "organization" ? "organization" : "unit",
+  });
+  const unchanged = form.role === person.role
+    && form.unit_id === (person.unit_id ? String(person.unit_id) : "")
+    && (!form.unit_id || form.scope_level === (person.scope_level || "unit"));
+
+  return (
+    <SidePanel title="Change role" subtitle={person.email} onClose={onClose}>
+      <form
+        className="space-y-3 px-5 py-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave({
+            role: form.role,
+            unit_id: form.unit_id ? Number(form.unit_id) : null,
+            scope_level: form.unit_id ? form.scope_level : "organization",
+          });
+        }}
+      >
+        <Field label="Role">
+          <select autoFocus className="field-input" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+            {ORG_ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Unit">
+          <select className="field-input" value={form.unit_id} onChange={(event) => setForm({ ...form, unit_id: event.target.value })}>
+            <option value="">Whole organization</option>
+            {units.map((unit) => <option value={unit.id} key={unit.id}>{unitOptionLabel(unit)}</option>)}
+          </select>
+        </Field>
+        {form.unit_id ? (
+          <Field label="Can see">
+            <select className="field-input" value={form.scope_level} onChange={(event) => setForm({ ...form, scope_level: event.target.value })}>
+              <option value="unit">Only this unit</option>
+              <option value="organization">The whole organization</option>
+            </select>
+          </Field>
+        ) : null}
+        <p className="text-[11px] text-neutral-500">Their password and signed-in devices stay the same.</p>
+        <button
+          className="inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50"
+          disabled={saving || unchanged}
+        >
+          Save
+        </button>
+      </form>
+    </SidePanel>
   );
 }
 

@@ -5352,13 +5352,70 @@ function assertCanJoinOrganization(user) {
   }
 }
 
+/**
+ * Puts an account back on a temporary password: the person must choose a new
+ * one at their next sign-in, and every device still signed in is signed out.
+ */
+async function restartTemporaryPassword(userId: number, password: string, name?: string | null) {
+  if (String(password || "").length < 8) {
+    throw new Error("Enter a temporary password of at least 8 characters.");
+  }
+  const password_hash = await (Bun as any).password.hash(password, { algorithm: "bcrypt", cost: 10 });
+  await Promise.all([
+    pool.query(
+      `UPDATE users
+          SET password_hash = $2,
+              must_change_password = true,
+              sessions_valid_after = NOW(),
+              name = COALESCE(NULLIF($3, ''), name),
+              updated_at = NOW()
+        WHERE id = $1`,
+      [userId, password_hash, name ?? null],
+    ),
+    pool.query(
+      `UPDATE user_sessions SET ended_at = NOW(), end_reason = 'added back with a temporary password'
+        WHERE user_id = $1 AND ended_at IS NULL`,
+      [userId],
+    ),
+  ]);
+}
+
+/**
+ * An account that already exists. Removing someone from their organization
+ * keeps the account (and the password they chose), so adding them back used to
+ * ignore the temporary password typed in the form and leave whoever added them
+ * not knowing the password. An account with no organization left is treated
+ * like a new one: it needs a temporary password and starts that flow again.
+ * Someone still in an organization keeps their password; changing their role
+ * must not lock them out.
+ */
+async function prepareExistingUser(user, { organization_id, name, password, allowCrossOrganization }) {
+  assertCanJoinOrganization(user);
+  const memberships = await getMembershipsForUser(user.id);
+  // An organization admin must not be able to attach somebody else's account
+  // to their tenant by guessing an email. Only a platform admin may place a
+  // user who already belongs to another organization.
+  if (
+    !allowCrossOrganization &&
+    memberships.some((membership: any) => Number(membership.organization_id) !== Number(organization_id))
+  ) {
+    throw new Error("That email already belongs to another organization.");
+  }
+  if (memberships.length) return { password_reset: false };
+  if (!password) {
+    throw new Error("This person was removed earlier. Enter a temporary password so they can sign back in.");
+  }
+  await restartTemporaryPassword(user.id, password, name);
+  return { password_reset: true };
+}
+
 async function addOrganizationUser({ organization_id, email, name, password, role = "viewer" }) {
   await assertOrganizationAcceptsUsers(organization_id);
   let user = await getUserByEmail(email);
   if (!user) {
     user = await createUser({ email, name, password, platform_role: "none" });
   } else {
-    assertCanJoinOrganization(user);
+    await prepareExistingUser(user, { organization_id, name, password, allowCrossOrganization: true });
   }
   await pool.query(
     `INSERT INTO organization_memberships (organization_id, user_id, role)
@@ -5381,23 +5438,12 @@ async function upsertOrganizationUser({
 }) {
   await assertOrganizationAcceptsUsers(organization_id);
   let user = await getUserByEmail(email);
+  let password_reset = false;
   if (!user) {
     if (!password) throw new Error("Enter a temporary password for new users.");
     user = await createUser({ email, name, password, platform_role: "none" });
   } else {
-    assertCanJoinOrganization(user);
-    // An organization admin must not be able to attach somebody else's account
-    // to their tenant by guessing an email. Only a platform admin may place a
-    // user who already belongs to another organization.
-    if (!allowCrossOrganization) {
-      const memberships = await getMembershipsForUser(user.id);
-      const elsewhere = memberships.some(
-        (membership: any) => Number(membership.organization_id) !== Number(organization_id),
-      );
-      if (elsewhere) {
-        throw new Error("That email already belongs to another organization.");
-      }
-    }
+    ({ password_reset } = await prepareExistingUser(user, { organization_id, name, password, allowCrossOrganization }));
   }
   const finalUnitId = unit_id ? Number(unit_id) : null;
   await pool.query(
@@ -5409,7 +5455,18 @@ async function upsertOrganizationUser({
        scope_level = EXCLUDED.scope_level`,
     [organization_id, user.id, role, finalUnitId, scope_level || (finalUnitId ? "unit" : "organization")],
   );
-  return getUserById(user.id);
+  return { ...(await getUserById(user.id)), password_reset };
+}
+
+/** Changes a member's role and unit in place. Their account and password are untouched. */
+async function updateOrganizationMembership(organizationId, userId, { role, unit_id, scope_level }) {
+  const { rowCount } = await pool.query(
+    `UPDATE organization_memberships
+        SET role = $3, unit_id = $4, scope_level = $5
+      WHERE organization_id = $1 AND user_id = $2`,
+    [organizationId, userId, role, unit_id, scope_level],
+  );
+  return rowCount > 0;
 }
 
 async function assignDeviceToOrganization(deviceId, organizationId) {
@@ -5748,6 +5805,7 @@ export {
   listRadioNetwork,
   listOrganizationUsers,
   removeOrganizationUser,
+  updateOrganizationMembership,
   getOrganizationScope,
   listOrganizationUnits,
   getOrganizationUnit,
