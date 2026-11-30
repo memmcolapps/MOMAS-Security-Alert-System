@@ -12,6 +12,7 @@
 import { env } from "../config";
 import * as db from "../db";
 import { bus } from "../events";
+import { correctDeviceTime } from "./device-clock";
 import { fetchLastLocations } from "./locations";
 import { type PushedPoint, positionPushLive, startPositionPush } from "./position-push";
 
@@ -89,14 +90,20 @@ async function poll() {
         next.set(uid, row);
         continue;
       }
-      const observed = observedMs(row);
+      const raw = observedMs(row);
+      const observed = raw === null ? null : correctDeviceTime(raw, now);
       const key = fixKey(observed, lat, lon);
       const previous = lastFix.get(uid);
       if (previous?.key !== key) {
         lastFix.set(uid, { key, seenAt: now });
         fresh.push({ device_id: uid, lat, lon, observed_at: new Date(observed ?? now), received_at: new Date(now) });
       }
-      next.set(uid, { ...row, FixSeenAt: new Date(lastFix.get(uid)!.seenAt).toISOString() });
+      next.set(uid, {
+        ...row,
+        // Everything downstream reads GpsTime, so it carries the corrected time.
+        ...(observed !== null && observed !== raw ? { GpsTime: new Date(observed).toISOString() } : {}),
+        FixSeenAt: new Date(lastFix.get(uid)!.seenAt).toISOString(),
+      });
     }
 
     snapshot = { at: now, rows: next };
@@ -132,14 +139,15 @@ export async function ingestPushedPoints(points: PushedPoint[]) {
   for (const point of points) {
     const uid = String(point.uid);
     if (!known.has(uid)) continue;
-    const key = `${uid}|${point.t}`;
+    const t = correctDeviceTime(Number(point.t), Number(point.s));
+    const key = `${uid}|${t}`;
     if (seen.has(key)) continue;
     seen.add(key);
     rows.push({
       device_id: uid,
       lat: Number(point.lat),
       lon: Number(point.lon),
-      observed_at: new Date(point.t),
+      observed_at: new Date(t),
       received_at: receivedAt,
     });
   }
