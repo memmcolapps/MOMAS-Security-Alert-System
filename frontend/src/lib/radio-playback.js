@@ -30,19 +30,9 @@ export const GUESS = {
   speedFactor: 0.75,
   // Speed and heading come from about this much of the path before it went quiet.
   lookbackSec: 20,
-  // How long the pin takes to slide from a guess onto the real position: at
-  // least correctMs, longer for a bigger miss (about correctSpeedMs of
-  // catching up), so returning data reads as the pin easing, not jumping.
-  correctMs: 3000,
-  correctSpeedMs: 20,
-  correctMaxMs: 8000,
-  // When the guess ran ahead of a radio that really slowed down, the pin waits
-  // for the real position to catch up rather than sliding backwards - at most
-  // this long, then it slides. Only when the real position is on the line it
-  // was guessed along (sideways off it by under holdOffLineM, or under a third
-  // of the way back); a radio that turned off is slid onto, not waited for.
-  holdMaxMs: 60_000,
-  holdOffLineM: 40,
+  // When real points return, the pin zips from the guess to the real
+  // position in this long, whatever the distance.
+  correctMs: 400,
 };
 
 export const PLAYBACK = {
@@ -279,39 +269,11 @@ export function sampleTrack(track, renderT) {
   return { lat: last.lat, lon: last.lon, moving: false, bearing: null, speedMs: 0 };
 }
 
-/** Metres `point` lies ahead of `origin` along `bearing` (negative: behind). */
-function alongTrackM(origin, bearing, point) {
-  const north = (point.lat - origin.lat) * 111_320;
-  const east = (point.lon - origin.lon) * 111_320 * Math.cos((origin.lat * Math.PI) / 180);
-  const b = (bearing * Math.PI) / 180;
-  return east * Math.sin(b) + north * Math.cos(b);
-}
-
-/** Metres `point` lies to the side of the line through `origin` along `bearing`. */
-function offLineM(origin, bearing, point) {
-  const north = (point.lat - origin.lat) * 111_320;
-  const east = (point.lon - origin.lon) * 111_320 * Math.cos((origin.lat * Math.PI) / 180);
-  const b = (bearing * Math.PI) / 180;
-  return Math.abs(east * Math.cos(b) - north * Math.sin(b));
-}
-
-/** The real position is behind the guess, on the line it was guessed along. */
-function waitsFor(at, bearing, sample) {
-  const behind = -alongTrackM(at, bearing, sample);
-  return behind > 0 && offLineM(at, bearing, sample) <= Math.max(GUESS.holdOffLineM, behind / 3);
-}
-
-/** Slide from `from` onto the real path, longer for a bigger miss. */
-function startCorrection(track, from, sample, nowMs) {
-  const missM = distanceMetres(from, sample);
-  const durationMs = Math.min(GUESS.correctMaxMs, Math.max(GUESS.correctMs, (missM / GUESS.correctSpeedMs) * 1000));
-  track.correction = { dLat: from.lat - sample.lat, dLon: from.lon - sample.lon, from: nowMs, durationMs };
-}
-
 /**
  * sampleTrack for drawing, frame after frame. When a guess ends - real points
- * arrived, or it ran out - the pin slides from the guess onto the real
- * position instead of jumping there. `nowMs` is the
+ * arrived, or it ran out - the pin zips from the guess onto the real position
+ * in GUESS.correctMs: quick enough to read as the map catching up, without
+ * the pin vanishing from one place and appearing in another. `nowMs` is the
  * frame's clock; each track remembers what it last showed.
  */
 export function followTrack(track, renderT, nowMs) {
@@ -319,35 +281,19 @@ export function followTrack(track, renderT, nowMs) {
   if (!sample) return sample;
   const shown = track.shown;
   if (shown?.guessing && !sample.guessing) {
-    // Ahead on the line it was guessed along: wait there for the real
-    // position to come level, instead of sliding back to it.
-    const ahead = shown.bearing != null && waitsFor(shown, shown.bearing, sample);
-    track.hold = ahead ? { at: { lat: shown.lat, lon: shown.lon }, bearing: shown.bearing, from: nowMs } : null;
-    if (!ahead) startCorrection(track, shown, sample, nowMs);
+    track.correction = { dLat: shown.lat - sample.lat, dLon: shown.lon - sample.lon, from: nowMs };
   } else if (sample.guessing) {
     track.correction = null;
-    track.hold = null;
-  }
-  const hold = track.hold;
-  if (hold) {
-    if (alongTrackM(hold.at, hold.bearing, sample) < 0 && nowMs - hold.from < GUESS.holdMaxMs) {
-      const out = { ...sample, lat: hold.at.lat, lon: hold.at.lon, moving: false, speedMs: 0 };
-      track.shown = out;
-      return out;
-    }
-    // Level with the pin (or waited long enough): ease off whatever sideways
-    // difference is left, then follow the real path.
-    track.hold = null;
-    startCorrection(track, hold.at, sample, nowMs);
   }
   let out = sample;
   const correction = track.correction;
   if (correction) {
-    const f = Math.min(1, (nowMs - correction.from) / correction.durationMs);
+    const f = Math.min(1, (nowMs - correction.from) / GUESS.correctMs);
     if (f >= 1) {
       track.correction = null;
     } else {
-      const left = 1 - f * f * (3 - 2 * f);
+      // Ease-out: most of the way in the first frames, settling at the end.
+      const left = (1 - f) ** 3;
       out = { ...sample, lat: sample.lat + correction.dLat * left, lon: sample.lon + correction.dLon * left };
     }
   }

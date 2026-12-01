@@ -162,7 +162,7 @@ test("slower than walking pace is not guessed", () => {
   assert.ok(!sample?.guessing);
 });
 
-test("when points return after a gap, the pin slides onto them instead of jumping", () => {
+test("when points return, the pin zips from the guess to the real position in GUESS.correctMs", () => {
   const track = createTrack();
   addPoints(track, driveNorth(60), T0, { live: false });
   // Showing the guess 40 s into the gap.
@@ -176,53 +176,34 @@ test("when points return after a gap, the pin slides onto them instead of jumpin
   now = T0 + 215_000;
   const first = followTrack(track, now, now);
   assert.ok(!first.guessing);
-  // Still close to where it was drawn the frame before, not at the real point yet.
-  const real = sampleTrack(track, now);
-  assert.ok(distanceMetres(first, real) > 100, "starts from the guess");
-  const later = now + GUESS.correctMaxMs + 100;
+  // The first frame still starts from the guess: a zip, not a teleport.
+  assert.ok(distanceMetres(first, guess) < 1, "starts from the guess");
+  // Most of the way there within a quarter of the time.
+  const quarter = now + GUESS.correctMs / 4;
+  const early = followTrack(track, quarter, quarter);
+  const missM = distanceMetres(guess, sampleTrack(track, now));
+  assert.ok(distanceMetres(early, sampleTrack(track, quarter)) < missM * 0.5, "fast at the start");
+  const later = now + GUESS.correctMs + 20;
   const settled = followTrack(track, later, later);
-  assert.ok(distanceMetres(settled, sampleTrack(track, later)) < 1, "lands on the real path");
+  assert.ok(distanceMetres(settled, sampleTrack(track, later)) < 1, "on the real path");
 });
 
-test("data back within a minute: the pin eases onto the real path without a jump", () => {
+test("data back within a minute: the pin is on the real path in under half a second", () => {
   const track = createTrack();
   addPoints(track, driveNorth(60), T0, { live: false });
-  // Quiet for 30 s; the pin keeps going.
+  // Quiet for 30 s; the pin keeps going, not marked.
   let shown = null;
   for (let sec = 60; sec <= 90; sec += 1) shown = followTrack(track, T0 + sec * 1000, T0 + sec * 1000);
   assert.equal(shown.guessing, true);
   assert.equal(shown.estimated, false);
-  // The points for those 30 s arrive (it really kept going at full speed).
-  addPoints(track, driveNorth(120).filter((p) => p.t > T0 + 60_000), T0 + 121_000);
-  // Frame to frame, the pin never moves more than a short hop, and never backwards.
-  let biggestHop = 0;
-  let backwards = false;
-  for (let ms = 91_000; ms <= 100_000; ms += 50) {
-    const next = followTrack(track, T0 + ms, T0 + ms);
-    biggestHop = Math.max(biggestHop, distanceMetres(shown, next));
-    if (northOf(next) < northOf(shown) - 0.01) backwards = true;
-    shown = next;
-  }
-  assert.ok(biggestHop < 5, `hop ${biggestHop.toFixed(1)} m in one frame`);
-  assert.ok(!backwards, "never moves backwards");
-});
-
-test("a guess that ran ahead of a vehicle that slowed waits for it, never slides back", () => {
-  const track = createTrack();
-  addPoints(track, driveNorth(60), T0, { live: false });
-  let shown = null;
-  for (let sec = 60; sec <= 90; sec += 1) shown = followTrack(track, T0 + sec * 1000, T0 + sec * 1000);
-  const guessedNorth = northOf(shown);
-  // It really slowed to 12 m/s after going quiet, so the guess (18.75 m/s) got ahead.
-  const crawl = [];
-  for (let sec = 63; sec <= 150; sec += 3) crawl.push(pt(60 * 25 + (sec - 60) * 12, 0, sec));
-  addPoints(track, crawl, T0 + 151_000);
-  let backwards = false;
-  for (let ms = 91_000; ms <= 150_000; ms += 100) {
-    const next = followTrack(track, T0 + ms, T0 + ms);
-    if (northOf(next) < northOf(shown) - 0.01) backwards = true;
-    shown = next;
-  }
-  assert.ok(!backwards, "never moves backwards");
-  assert.ok(northOf(shown) >= guessedNorth - 0.01);
+  // It really slowed down, so the guess is ahead; the points for those 30 s arrive.
+  const real = [];
+  for (let sec = 63; sec <= 120; sec += 3) real.push(pt(60 * 25 + (sec - 60) * 12, 0, sec));
+  addPoints(track, real, T0 + 121_000);
+  const back = T0 + 90_500;
+  followTrack(track, back, back); // the frame that notices the real points
+  const done = back + GUESS.correctMs + 20;
+  const onPath = followTrack(track, done, done);
+  assert.ok(distanceMetres(onPath, sampleTrack(track, done)) < 1);
+  assert.ok(GUESS.correctMs <= 500);
 });
