@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PLAYBACK, addPoints, buildPath, createTrack, newestPoint, sampleTrack } from "./radio-playback.js";
+import { GUESS, PLAYBACK, addPoints, buildPath, createTrack, followTrack, newestPoint, sampleTrack } from "./radio-playback.js";
+import { distanceMetres } from "./radio-motion.js";
 
 const M = 1 / 111_320;
 const BASE = { lat: 6.784, lon: 3.422 };
@@ -102,4 +103,126 @@ test("duplicate points are ignored", () => {
   assert.equal(addPoints(track, walk(0, 20), T0 + 30_000), true);
   assert.equal(addPoints(track, walk(0, 20), T0 + 31_000), false);
   assert.equal(track.raw.length, 5);
+});
+
+// ── Guessing while a moving radio sends nothing ─────────────────────────────
+
+// Driving north at 25 m/s, a point every 3 s, for `toSec` seconds.
+const driveNorth = (toSec) => {
+  const points = [];
+  for (let sec = 0; sec <= toSec; sec += 3) points.push(pt(sec * 25, 0, sec));
+  return points;
+};
+const northOf = (sample) => (sample.lat - BASE.lat) / M;
+
+test("a moving vehicle that goes quiet carries on at its heading, at 75% of its speed", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  const sample = sampleTrack(track, T0 + 90_000); // 30 s after its last point
+  assert.equal(sample.guessing, true);
+  // A short silence is a connectivity blip: moving as normal, not marked.
+  assert.equal(sample.estimated, false);
+  assert.ok(sample.moving);
+  // 60 s at 25 m/s, then 30 s guessed at 18.75 m/s.
+  assert.ok(Math.abs(northOf(sample) - (60 * 25 + 30 * 25 * GUESS.speedFactor)) < 30, `north ${northOf(sample)}`);
+  assert.ok(Math.abs(sample.speedMs - 25 * GUESS.speedFactor) < 1);
+});
+
+test("a guess running past GUESS.markAfterSec is marked as estimated", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  assert.equal(sampleTrack(track, T0 + (60 + GUESS.markAfterSec - 5) * 1000).estimated, false);
+  assert.equal(sampleTrack(track, T0 + (60 + GUESS.markAfterSec + 5) * 1000).estimated, true);
+});
+
+test("the guess stops after GUESS.maxSec and the pin goes back to the last real point", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  const sample = sampleTrack(track, T0 + (60 + GUESS.maxSec + 5) * 1000);
+  assert.ok(!sample.guessing);
+  assert.ok(Math.abs(northOf(sample) - 60 * 25) < 5);
+});
+
+test("a radio standing still is not guessed forward", () => {
+  const track = createTrack();
+  // Walked in, then stood still for a minute sending drift.
+  const points = [...walk(0, 60)];
+  for (let sec = 65; sec <= 120; sec += 5) points.push(pt(84 + (sec % 2 ? 3 : -3), 2, sec));
+  addPoints(track, points, T0, { live: false });
+  const sample = sampleTrack(track, T0 + 150_000);
+  assert.ok(!sample.guessing);
+});
+
+test("slower than walking pace is not guessed", () => {
+  const track = createTrack();
+  const points = [];
+  for (let sec = 0; sec <= 120; sec += 10) points.push(pt(sec * 0.5 + (sec >= 60 ? 30 : 0), 0, sec));
+  addPoints(track, points, T0, { live: false });
+  const sample = sampleTrack(track, T0 + 150_000);
+  assert.ok(!sample?.guessing);
+});
+
+test("when points return after a gap, the pin slides onto them instead of jumping", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  // Showing the guess 40 s into the gap.
+  let now = T0 + 100_000;
+  const guess = followTrack(track, now, now);
+  assert.equal(guess.guessing, true);
+  // The vehicle actually turned east; its points arrive after a 150 s silence.
+  const after = [];
+  for (let sec = 210; sec <= 240; sec += 3) after.push(pt(60 * 25 + 500, (sec - 210) * 25, sec));
+  addPoints(track, after, T0 + 241_000);
+  now = T0 + 215_000;
+  const first = followTrack(track, now, now);
+  assert.ok(!first.guessing);
+  // Still close to where it was drawn the frame before, not at the real point yet.
+  const real = sampleTrack(track, now);
+  assert.ok(distanceMetres(first, real) > 100, "starts from the guess");
+  const later = now + GUESS.correctMaxMs + 100;
+  const settled = followTrack(track, later, later);
+  assert.ok(distanceMetres(settled, sampleTrack(track, later)) < 1, "lands on the real path");
+});
+
+test("data back within a minute: the pin eases onto the real path without a jump", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  // Quiet for 30 s; the pin keeps going.
+  let shown = null;
+  for (let sec = 60; sec <= 90; sec += 1) shown = followTrack(track, T0 + sec * 1000, T0 + sec * 1000);
+  assert.equal(shown.guessing, true);
+  assert.equal(shown.estimated, false);
+  // The points for those 30 s arrive (it really kept going at full speed).
+  addPoints(track, driveNorth(120).filter((p) => p.t > T0 + 60_000), T0 + 121_000);
+  // Frame to frame, the pin never moves more than a short hop, and never backwards.
+  let biggestHop = 0;
+  let backwards = false;
+  for (let ms = 91_000; ms <= 100_000; ms += 50) {
+    const next = followTrack(track, T0 + ms, T0 + ms);
+    biggestHop = Math.max(biggestHop, distanceMetres(shown, next));
+    if (northOf(next) < northOf(shown) - 0.01) backwards = true;
+    shown = next;
+  }
+  assert.ok(biggestHop < 5, `hop ${biggestHop.toFixed(1)} m in one frame`);
+  assert.ok(!backwards, "never moves backwards");
+});
+
+test("a guess that ran ahead of a vehicle that slowed waits for it, never slides back", () => {
+  const track = createTrack();
+  addPoints(track, driveNorth(60), T0, { live: false });
+  let shown = null;
+  for (let sec = 60; sec <= 90; sec += 1) shown = followTrack(track, T0 + sec * 1000, T0 + sec * 1000);
+  const guessedNorth = northOf(shown);
+  // It really slowed to 12 m/s after going quiet, so the guess (18.75 m/s) got ahead.
+  const crawl = [];
+  for (let sec = 63; sec <= 150; sec += 3) crawl.push(pt(60 * 25 + (sec - 60) * 12, 0, sec));
+  addPoints(track, crawl, T0 + 151_000);
+  let backwards = false;
+  for (let ms = 91_000; ms <= 150_000; ms += 100) {
+    const next = followTrack(track, T0 + ms, T0 + ms);
+    if (northOf(next) < northOf(shown) - 0.01) backwards = true;
+    shown = next;
+  }
+  assert.ok(!backwards, "never moves backwards");
+  assert.ok(northOf(shown) >= guessedNorth - 0.01);
 });

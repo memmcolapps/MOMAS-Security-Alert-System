@@ -44,6 +44,17 @@ export function bearingBetween(a, b) {
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
+/** The point `metres` from `from` along `bearing` degrees. */
+export function destinationPoint(from, bearing, metres) {
+  const d = metres / EARTH_RADIUS_M;
+  const b = toRad(bearing);
+  const lat1 = toRad(from.lat);
+  const lon1 = toRad(from.lon);
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
+  const lon2 = lon1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+  return { lat: toDeg(lat2), lon: toDeg(lon2) };
+}
+
 function stamp(value) {
   if (!value) return null;
   const ms = new Date(value).getTime();

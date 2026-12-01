@@ -46,6 +46,7 @@ export function TrackingStrip({ device, location, motion, paused, trailMinutes, 
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(motion.speedMs) ? `${Math.round(motion.speedMs * 3.6)} km/h` : "—"}
           {compassFor(motion.bearing) ? ` · ${compassFor(motion.bearing)}` : ""}
+          {motion.estimated ? <span className="text-amber-300"> · estimated, no new points</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">

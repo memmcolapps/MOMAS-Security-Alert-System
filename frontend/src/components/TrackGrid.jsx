@@ -30,6 +30,7 @@ function RadioSummary({ state, now, compact = false }) {
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(state.speedMs) ? `${Math.round(state.speedMs * 3.6)} km/h` : "—"}
           {compassFor(state.bearing) ? ` · ${compassFor(state.bearing)}` : ""}
+          {state.estimated ? <span className="text-amber-300"> · estimated</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">

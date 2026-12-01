@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, satelliteLayer } from "../lib/basemaps";
 import { onFrame } from "../lib/frame-ticker";
 import { MOTION, distanceMetres, fixAgeSec, fixFromLocation, trailSegments } from "../lib/radio-motion";
-import { newestPoint, sampleTrack } from "../lib/radio-playback";
+import { followTrack, newestPoint } from "../lib/radio-playback";
 import { radioIcon } from "./OperationsMap";
 
 // Same framing as tracking on the main map: close enough to see which
@@ -123,7 +123,7 @@ export function TrackMap({ radios, radioTracks, trails, paused, onPause, onState
         if (track?.path.length) {
           // A radio in alarm glides on the same playback as every other radio.
           entry.renderT = now - track.delayMs;
-          sample = sampleTrack(track, entry.renderT);
+          sample = followTrack(track, entry.renderT, now);
         }
         entry.motion = sample;
         const at = sample ? { lat: sample.lat, lon: sample.lon } : entry.fix;
@@ -143,10 +143,11 @@ export function TrackMap({ radios, radioTracks, trails, paused, onPause, onState
         const ageSec = track?.lastArrivalMs ? Math.round((now - track.lastArrivalMs) / 1000) : fixAgeSec(entry.fix, now);
         const status = statusOf(entry, ageSec);
         const bearing = entry.motion?.bearing;
-        const iconKey = [status, status === "moving" ? Math.round(bearing / 5) : "", entry.radio.colour, entry.radio.label].join("|");
+        const estimated = Boolean(entry.motion?.estimated);
+        const iconKey = [status, status === "moving" ? Math.round(bearing / 5) : "", entry.radio.colour, entry.radio.label, estimated].join("|");
         if (iconKey !== entry.iconKey) {
           entry.marker.setIcon(
-            radioIcon({ label: entry.radio.label, glyph: entry.radio.glyph, status, bearing, tracked: true, ageSec, ring: entry.radio.colour }),
+            radioIcon({ label: entry.radio.label, glyph: entry.radio.glyph, status, bearing, tracked: true, ageSec, ring: entry.radio.colour, estimated }),
           );
           entry.iconKey = iconKey;
         }
@@ -173,6 +174,7 @@ export function TrackMap({ radios, radioTracks, trails, paused, onPause, onState
           const state = {
             status,
             moving,
+            estimated: moving && estimated,
             speedMs: moving && entry.motion?.speedMs != null ? Math.round(entry.motion.speedMs * 10) / 10 : null,
             bearing: moving && bearing != null ? Math.round(bearing / 5) * 5 : null,
             seenMs: track?.lastArrivalMs ?? entry.fix?.seenMs ?? null,

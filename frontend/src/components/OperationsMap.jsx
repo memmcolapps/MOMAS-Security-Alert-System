@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, LABELLED_BASEMAPS, VECTOR_STYLES, satelliteLayer, vectorBasemapLayer } from "../lib/basemaps";
 import { deviceTypeGlyph, escapeHtml, safeUrl, severityColors, severityLabels, typeIcons } from "../lib/domain";
 import { MOTION, distanceMetres, fixAgeSec, fixFromLocation, formatAge, trailSegments } from "../lib/radio-motion";
-import { newestPoint, sampleTrack } from "../lib/radio-playback";
+import { followTrack, newestPoint } from "../lib/radio-playback";
 import { replayPosition } from "../lib/radio-replay";
 
 // What a radio is doing, in the order an operator cares about it. One status
@@ -195,7 +195,7 @@ function removePin(layer, marker) {
 // space - moving, tracked, in alarm - and on hover everywhere else.
 // `ring` colours the tracked outline, so several tracked radios on one map can
 // be told apart and matched to their tiles.
-export function radioIcon({ label, glyph, status, bearing, tracked, ageSec, ring = null }) {
+export function radioIcon({ label, glyph, status, bearing, tracked, ageSec, ring = null, estimated = false }) {
   if (status === "offline" && !tracked) {
     return L.divIcon({ className: "", html: '<div class="device-dot"></div>', iconSize: [10, 10], iconAnchor: [5, 5] });
   }
@@ -205,6 +205,8 @@ export function radioIcon({ label, glyph, status, bearing, tracked, ageSec, ring
       ? `<div class="device-heading" style="transform:rotate(${Math.round(bearing)}deg)"></div>`
       : "";
   const labelled = sos || tracked || status === "moving";
+  // Carried on from its last speed and heading while it sends nothing.
+  const guessed = estimated && status === "moving";
   const age =
     status === "nofix"
       ? ` · ${escapeHtml(formatAge(ageSec))}`
@@ -216,8 +218,8 @@ export function radioIcon({ label, glyph, status, bearing, tracked, ageSec, ring
     // A vehicle tracker and a handheld should not look identical on a map.
     // An SOS keeps the alarm glyph whatever the device is - what it is
     // matters less than that it is shouting.
-    html: `${heading}<div class="device-pin status-${status} ${tracked ? "tracked" : ""}"${ring ? ` style="outline-color:${ring}"` : ""}>${sos ? '<i class="fas fa-triangle-exclamation"></i>' : glyph}</div>${
-      labelled ? `<div class="device-label status-${status}">${escapeHtml(label)}${age}</div>` : ""
+    html: `${heading}<div class="device-pin status-${status} ${tracked ? "tracked" : ""} ${guessed ? "estimated" : ""}"${ring ? ` style="outline-color:${ring}"` : ""}>${sos ? '<i class="fas fa-triangle-exclamation"></i>' : glyph}</div>${
+      labelled ? `<div class="device-label status-${status}">${escapeHtml(label)}${age}${guessed ? " · estimated" : ""}</div>` : ""
     }`,
     iconSize: [26, 42],
     iconAnchor: [13, 13],
@@ -741,9 +743,10 @@ export function OperationsMap({
             ? "moving"
             : "online";
     const bearing = entry.motion?.bearing;
-    const iconKey = [entry.label, entry.glyph, status, status === "moving" ? Math.round(bearing / 5) : "", tracked, status === "nofix" || (status === "sos" && ageSec >= SOS_STALE_LABEL_SEC) ? formatAge(ageSec) : ""].join("|");
+    const estimated = Boolean(entry.motion?.estimated);
+    const iconKey = [entry.label, entry.glyph, status, status === "moving" ? Math.round(bearing / 5) : "", tracked, estimated, status === "nofix" || (status === "sos" && ageSec >= SOS_STALE_LABEL_SEC) ? formatAge(ageSec) : ""].join("|");
     if (iconKey !== entry.iconKey) {
-      entry.marker.setIcon(radioIcon({ label: entry.label, glyph: entry.glyph, status, bearing, tracked, ageSec }));
+      entry.marker.setIcon(radioIcon({ label: entry.label, glyph: entry.glyph, status, bearing, tracked, ageSec, estimated }));
       entry.marker.setZIndexOffset(status === "sos" ? 1000 : tracked ? 900 : status === "moving" ? 500 : status === "offline" ? -500 : 0);
       entry.iconKey = iconKey;
     }
@@ -841,7 +844,7 @@ export function OperationsMap({
           // so its pin follows the road instead of jumping to each new batch.
           // The faint dot still marks its newest point.
           renderT = now - track.delayMs;
-          sample = sampleTrack(track, renderT);
+          sample = followTrack(track, renderT, now);
         }
         entry.motion = sample;
         const target = sample ? { lat: sample.lat, lon: sample.lon } : entry.fix;
@@ -914,6 +917,7 @@ export function OperationsMap({
           ? {
               present: true,
               moving: Boolean(entry.motion?.moving) && !entry.stale,
+              estimated: Boolean(entry.motion?.estimated),
               bearing: entry.motion?.bearing == null ? null : Math.round(entry.motion.bearing / 5) * 5,
               speedMs: entry.motion?.speedMs == null ? null : Math.round(entry.motion.speedMs * 10) / 10,
               seenMs: track?.lastArrivalMs ?? entry.fix?.seenMs ?? null,

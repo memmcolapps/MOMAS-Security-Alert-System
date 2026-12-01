@@ -514,6 +514,15 @@ textarea {
   }
 }
 
+/* Moving, but it has sent nothing for a while: the pin carries on at its last
+   speed and heading. Faded and dashed so a guess never passes for a fix. */
+.device-pin.status-moving.estimated {
+  opacity: 0.6;
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  animation: none;
+  box-shadow: none;
+}
+
 .device-pin.status-nofix {
   background: #0d3b24;
   color: var(--green);
