@@ -52,3 +52,14 @@ test("an empty window replays nothing", () => {
   assert.equal(replay.path.length, 0);
   assert.equal(replayPosition(replay, T0), null);
 });
+
+// Live playback guesses past a radio's last fix; replay must not, and must not
+// crash asking for the live-only raw list. This took the Replay tab down.
+test("past the end of the route, replay holds the last point", () => {
+  const replay = buildReplay(shift());
+  const last = replay.path[replay.path.length - 1];
+  const after = replayPosition(replay, last.t + 30 * 60_000);
+  assert.equal(after.lat, last.lat);
+  assert.equal(after.lon, last.lon);
+  assert.equal(after.moving, false);
+});

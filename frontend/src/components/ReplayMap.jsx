@@ -33,6 +33,8 @@ function wholeRoute(path) {
   return routeUpTo(path, Infinity, null);
 }
 
+const stillTooltip = (radio, name) => `${escapeHtml(name)} · stayed put · ${formatTime(radio.firstAt)}–${formatTime(radio.lastAt)}`;
+
 function headIcon(colour, label) {
   return L.divIcon({
     className: "",
@@ -52,8 +54,11 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
   const mapRef = useRef(null);
   const layersRef = useRef(null);
   const entriesRef = useRef(new Map());
+  const stillRef = useRef([]);
   const onFocusRef = useRef(onFocus);
   onFocusRef.current = onFocus;
+  const namesRef = useRef(names);
+  namesRef.current = names;
   const followRef = useRef(0);
   // Radios left out of the opening view because they were far from the rest.
   const [elsewhere, setElsewhere] = useState([]);
@@ -92,9 +97,13 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
     layers.heads.clearLayers();
     layers.still.clearLayers();
     entriesRef.current = new Map();
+    stillRef.current = [];
+    // A new window is loading: the old "elsewhere" list points at radios
+    // that are no longer on the map.
+    setElsewhere([]);
     if (!fleet) return;
     for (const radio of fleet.movers) {
-      const name = names(radio.uid);
+      const name = namesRef.current(radio.uid);
       const safeName = escapeHtml(name);
       const click = () => onFocusRef.current(radio.uid);
       const future = L.polyline(wholeRoute(radio.path), {
@@ -115,9 +124,10 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
       entriesRef.current.set(radio.uid, { radio, future, done, head, state: null });
     }
     for (const radio of fleet.still) {
-      L.circleMarker([radio.lat, radio.lon], { radius: 4, color: "#0a0a0a", weight: 1, fillColor: "#a3a3a3", fillOpacity: 0.85 })
-        .bindTooltip(`${escapeHtml(names(radio.uid))} · stayed put · ${formatTime(radio.firstAt)}–${formatTime(radio.lastAt)}`, { direction: "top" })
+      const marker = L.circleMarker([radio.lat, radio.lon], { radius: 4, color: "#0a0a0a", weight: 1, fillColor: "#a3a3a3", fillOpacity: 0.85 })
+        .bindTooltip(stillTooltip(radio, namesRef.current(radio.uid)), { direction: "top" })
         .addTo(layers.still);
+      stillRef.current.push({ radio, marker });
     }
     // Open on where most of the movement was. One radio on a trip to Abuja
     // should not shrink a day of patrols in Lagos to a speck.
@@ -126,9 +136,26 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
     const framed = inside.flatMap((radio) => radio.path.map((point) => [point.lat, point.lon]));
     if (framed.length) map.fitBounds(L.latLngBounds(framed), FIT_PADDING);
     else if (fleet.still.length) map.fitBounds(L.latLngBounds(fleet.still.map((radio) => [radio.lat, radio.lon])), FIT_PADDING);
-  }, [fleet, names]);
+  }, [fleet]);
+
+  // Names change underneath a replay whenever the radio list refreshes in the
+  // background. Relabel in place: rebuilding wiped every line off the map and
+  // threw the view back to the opening frame.
+  useEffect(() => {
+    for (const [uid, entry] of entriesRef.current) {
+      const name = names(uid);
+      entry.future.setTooltipContent(escapeHtml(name));
+      entry.head.setTooltipContent(escapeHtml(name));
+      // Used when the head is next added back to the map.
+      entry.head.options.icon = headIcon(entry.radio.colour, name);
+      const label = entry.head.getElement()?.querySelector(".rp-label");
+      if (label) label.textContent = name;
+    }
+    for (const { radio, marker } of stillRef.current) marker.setTooltipContent(stillTooltip(radio, names(radio.uid)));
+  }, [names, fleet]);
 
   const showAll = () => {
+    if (!fleet) return;
     const all = fleet.movers.flatMap((radio) => radio.path.map((point) => [point.lat, point.lon]));
     if (all.length) mapRef.current?.fitBounds(L.latLngBounds(all), FIT_PADDING);
     setElsewhere([]);

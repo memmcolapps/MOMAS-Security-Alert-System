@@ -262,7 +262,8 @@ export function sampleTrack(track, renderT) {
   // Past the end of the path. Only a guess when the radio really has gone
   // quiet: newer points the path is still holding back (a still radio's drift,
   // a step not yet confirmed) mean it is reporting, just not travelling.
-  const newest = track.raw[track.raw.length - 1];
+  // Replay has no raw list and never guesses: it knows how the story ended.
+  const newest = track.raw?.[track.raw.length - 1];
   if (newest && renderT > newest.t && newest.t - last.t <= 10_000) {
     const guess = guessFrom(path, path.length - 1, renderT - last.t);
     if (guess) return guess;
