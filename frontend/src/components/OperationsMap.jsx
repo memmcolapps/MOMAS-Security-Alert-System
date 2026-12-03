@@ -4,7 +4,7 @@ import { addZoneName, hideZoneNamesWhenFar, zoneColour } from "../lib/zone-colou
 import "leaflet.heat";
 import "leaflet.markercluster";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, LABELLED_BASEMAPS, VECTOR_STYLES, satelliteLayer, vectorBasemapLayer } from "../lib/basemaps";
+import { createBaseMap } from "../lib/base-map";
 import { deviceTypeGlyph, escapeHtml, safeUrl, severityColors, severityLabels } from "../lib/domain";
 import { MOTION, fixAgeSec, fixFromLocation, trailSegments } from "../lib/radio-motion";
 import { formatDateTime, formatDuration, formatTime } from "../lib/format";
@@ -33,7 +33,6 @@ const FILTER_SHOWS = {
 };
 
 const NIGERIA_BOUNDS = L.latLngBounds([4.3, 2.7], [13.9, 14.7]);
-const NIGERIA_CENTER = [9.0, 8.5];
 
 export function incidentPopup(incident) {
   const color = severityColors[incident.severity] || severityColors.BLUE;
@@ -341,22 +340,13 @@ export function OperationsMap({
   useEffect(() => {
     if (!mapNode.current || mapRef.current) return;
 
-    const map = L.map(mapNode.current, {
-      zoomControl: false,
+    const { map, setBasemap } = createBaseMap(mapNode.current, {
+      basemap: "switchable",
+      zoomButtons: "topleft",
+      scale: "bottomleft",
       maxBounds: NIGERIA_BOUNDS.pad(0.2),
       maxBoundsViscosity: 0.85,
-      maxZoom: 21,
-    }).setView(NIGERIA_CENTER, 6);
-
-    // Vector basemaps are created on first use (see the basemap effect).
-    const baseLayers = {
-      satellite: satelliteLayer(L),
-    };
-    // Street names under place names, so a town label is never hidden by a road.
-    const labelLayer = L.layerGroup([
-      L.tileLayer(IMAGERY_ROAD_TILES.url, IMAGERY_ROAD_TILES.options),
-      L.tileLayer(IMAGERY_LABEL_TILES.url, IMAGERY_LABEL_TILES.options),
-    ]);
+    });
 
     const incidentLayer = L.markerClusterGroup({ maxClusterRadius: 46 });
     const heatLayer = L.heatLayer([], {
@@ -386,8 +376,6 @@ export function OperationsMap({
     const geofenceLayer = L.layerGroup([zoneStepLayer, zoneShapeLayer]);
     const followLayer = L.layerGroup();
 
-    baseLayers.satellite.addTo(map);
-    labelLayer.addTo(map);
     incidentLayer.addTo(map);
     geofenceLayer.addTo(map);
     coverageLayer.addTo(map);
@@ -397,8 +385,6 @@ export function OperationsMap({
     deviceLayer.addTo(map);
     droneLayer.addTo(map);
     sosLayer.addTo(map);
-    L.control.zoom({ position: "topleft" }).addTo(map);
-    L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
 
     const recenter = L.Control.extend({
       options: { position: "topleft" },
@@ -419,9 +405,7 @@ export function OperationsMap({
 
 
     layersRef.current = {
-      baseLayers,
-      labelLayer,
-      activeBase: baseLayers.satellite,
+      setBasemap,
       incidentLayer,
       heatLayer,
       deviceLayer,
@@ -484,43 +468,7 @@ export function OperationsMap({
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
-    const layers = layersRef.current;
-    if (!map || !layers.baseLayers) return;
-    let cancelled = false;
-    // Resolved once, so an unknown key falls back to satellite *and* its labels
-    // rather than landing on bare imagery with nothing named on it.
-    const key = basemap in VECTOR_STYLES || basemap === "satellite" ? basemap : "satellite";
-    const show = (next) => {
-      if (cancelled || mapRef.current !== map) return;
-      if (layers.activeBase !== next) {
-        if (layers.activeBase) map.removeLayer(layers.activeBase);
-        next.addTo(map);
-        layers.activeBase = next;
-        next.bringToBack?.();
-      }
-      // Labels ride above the imagery but stay inside the tile pane, so every
-      // marker, cluster and fence still draws over them.
-      const wantsLabels = LABELLED_BASEMAPS.has(key);
-      if (wantsLabels && !map.hasLayer(layers.labelLayer)) layers.labelLayer.addTo(map);
-      else if (!wantsLabels && map.hasLayer(layers.labelLayer)) map.removeLayer(layers.labelLayer);
-    };
-    if (layers.baseLayers[key]) show(layers.baseLayers[key]);
-    else {
-      vectorBasemapLayer(L, key)
-        .then((layer) => {
-          layers.baseLayers[key] = layer;
-          show(layer);
-        })
-        // No WebGL, or the tile service is unreachable: stay on imagery.
-        .catch((error) => {
-          console.warn("[Map] vector basemap unavailable:", error);
-          show(layers.baseLayers.satellite);
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
+    layersRef.current.setBasemap?.(basemap);
   }, [basemap]);
 
   useEffect(() => {

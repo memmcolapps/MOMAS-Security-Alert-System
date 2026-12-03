@@ -1,6 +1,6 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
-import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, satelliteLayer } from "../lib/basemaps";
+import { createBaseMap } from "../lib/base-map";
 import { onFrame } from "../lib/frame-ticker";
 import { MOTION, fixAgeSec, fixFromLocation, trailSegments } from "../lib/radio-motion";
 import { distanceMetres } from "../lib/geo";
@@ -43,16 +43,16 @@ export function TrackMap({ radios, radioTracks, trails, paused, onPause, onState
   const cameraRef = useRef({ framed: false, lastCheck: 0 });
 
   useEffect(() => {
-    const map = L.map(nodeRef.current, {
-      zoomControl: false,
+    // Growing to fill the screen and shrinking back keep the same centre, so
+    // the radio stays in the middle rather than drifting to a corner.
+    const { map } = createBaseMap(nodeRef.current, {
+      photoDate: false,
+      tileOptions: { updateWhenIdle: true, keepBuffer: 1 },
+      zoomButtons: false,
+      resize: true,
       attributionControl: false,
-      maxZoom: 21,
       fadeAnimation: false,
-    }).setView([9, 8.5], 6);
-    const tileOptions = { updateWhenIdle: true, keepBuffer: 1 };
-    satelliteLayer(L, tileOptions, { photoDate: false }).addTo(map);
-    L.tileLayer(IMAGERY_ROAD_TILES.url, { ...IMAGERY_ROAD_TILES.options, ...tileOptions }).addTo(map);
-    L.tileLayer(IMAGERY_LABEL_TILES.url, { ...IMAGERY_LABEL_TILES.options, ...tileOptions }).addTo(map);
+    });
     // One canvas for every trail segment is far cheaper than an SVG path each.
     const trailLayer = L.layerGroup().addTo(map);
     layersRef.current = { trailLayer, renderer: L.canvas({ padding: 0.2 }) };
@@ -61,13 +61,8 @@ export function TrackMap({ radios, radioTracks, trails, paused, onPause, onState
     map.on("dragstart", () => propsRef.current.onPause?.());
     mapRef.current = map;
 
-    // Growing to fill the screen and shrinking back keep the same centre, so
-    // the radio stays in the middle rather than drifting to a corner.
-    const resize = new window.ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
-    resize.observe(nodeRef.current);
     const entries = entriesRef.current;
     return () => {
-      resize.disconnect();
       map.remove();
       mapRef.current = null;
       entries.clear();

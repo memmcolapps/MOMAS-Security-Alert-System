@@ -1,12 +1,11 @@
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, satelliteLayer } from "../lib/basemaps";
+import { createBaseMap } from "../lib/base-map";
 import { escapeHtml } from "../lib/domain";
 import { mainCluster, pathIndexAt, radioStateAt } from "../lib/fleet-replay";
 import { replayPosition } from "../lib/radio-replay";
 import { formatDuration, formatTime } from "../lib/format";
 
-const NIGERIA_CENTER = [9.0, 8.5];
 // Kept clear for the fleet panel on the left and the timeline along the bottom.
 const FIT_PADDING = { paddingTopLeft: [380, 90], paddingBottomRight: [60, 170], maxZoom: 17 };
 const TAIL_MS = 10 * 60_000;
@@ -64,12 +63,11 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
     // No maxBounds, unlike the live map: framing Lagos and Abuja together
     // clear of the side panel needs room past the border, and a clamp would
     // shove Lagos under the panel.
-    const map = L.map(nodeRef.current, { zoomControl: false, maxZoom: 21 }).setView(NIGERIA_CENTER, 6);
-    satelliteLayer(L, {}, { photoDate: "bottomright" }).addTo(map);
-    L.tileLayer(IMAGERY_ROAD_TILES.url, IMAGERY_ROAD_TILES.options).addTo(map);
-    L.tileLayer(IMAGERY_LABEL_TILES.url, IMAGERY_LABEL_TILES.options).addTo(map);
-    L.control.zoom({ position: "topright" }).addTo(map);
-    L.control.scale({ position: "bottomright", imperial: false }).addTo(map);
+    const { map } = createBaseMap(nodeRef.current, {
+      photoDate: "bottomright",
+      zoomButtons: "topright",
+      scale: "bottomright",
+    });
     const renderer = L.canvas({ padding: 0.4, tolerance: 6 });
     layersRef.current = {
       renderer,

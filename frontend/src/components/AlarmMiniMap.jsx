@@ -1,7 +1,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 
-import { DARK_TILES } from "../lib/basemaps";
+import { createBaseMap } from "../lib/base-map";
 import { COLORS } from "../lib/theme";
 
 /**
@@ -18,14 +18,13 @@ export function AlarmMiniMap({ lat, lon, label, accent = COLORS.red.DEFAULT }) {
   // Builds the map once; the effect below follows lat/lon from there on.
   useEffect(() => {
     if (!node.current || mapRef.current) return undefined;
-    const map = L.map(node.current, {
-      zoomControl: false,
+    const { map } = createBaseMap(node.current, {
+      center: [lat, lon],
+      zoom: 15,
+      basemap: "dark",
       attributionControl: false,
       scrollWheelZoom: false,
-      dragging: true,
-    }).setView([lat, lon], 15);
-    L.tileLayer(DARK_TILES.url, DARK_TILES.options).addTo(map);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    });
     mapRef.current = map;
     return () => {
       map.remove();

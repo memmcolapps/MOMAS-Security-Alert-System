@@ -1,7 +1,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { LEVEL_STYLES } from "../../lib/alarm-levels";
-import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, LABELLED_BASEMAPS, satelliteLayer, vectorBasemapLayer } from "../../lib/basemaps";
+import { createBaseMap } from "../../lib/base-map";
 import { escapeHtml } from "../../lib/domain";
 import { polygonSelfIntersects } from "../../lib/fence-placement";
 import { addZoneName, hideZoneNamesWhenFar, zoneColour } from "../../lib/zone-colours";
@@ -39,9 +39,14 @@ export function ZoneMap({
 
   useEffect(() => {
     if (!nodeRef.current || mapRef.current) return undefined;
-    const map = L.map(nodeRef.current, { zoomControl: false, doubleClickZoom: false }).setView([9, 8.5], 6);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-    L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
+    const { map, setBasemap } = createBaseMap(nodeRef.current, {
+      basemap: "switchable",
+      scale: "bottomleft",
+      resize: true,
+      doubleClickZoom: false,
+      logLabel: "Geofences",
+    });
+    layers.current.setBasemap = setBasemap;
     layers.current.zones = L.layerGroup().addTo(map);
     layers.current.radios = L.layerGroup().addTo(map);
     layers.current.edit = L.layerGroup().addTo(map);
@@ -86,10 +91,7 @@ export function ZoneMap({
       if (current.shape_type === "polygon" && isDrawing) handlers.current.onAddPoint([event.latlng.lng, event.latlng.lat]);
     });
 
-    const observer = new window.ResizeObserver(() => map.invalidateSize());
-    observer.observe(nodeRef.current);
     return () => {
-      observer.disconnect();
       map.remove();
       mapRef.current = null;
       layers.current = {};
@@ -150,46 +152,7 @@ export function ZoneMap({
   }, [tracing]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const cache = (layers.current.baseLayers ||= {
-      satellite: satelliteLayer(L),
-    });
-    layers.current.labelLayer ||= L.layerGroup([
-      L.tileLayer(IMAGERY_ROAD_TILES.url, IMAGERY_ROAD_TILES.options),
-      L.tileLayer(IMAGERY_LABEL_TILES.url, IMAGERY_LABEL_TILES.options),
-    ]);
-    let cancelled = false;
-    const key = basemap in BASEMAPS ? basemap : "satellite";
-    const show = (next) => {
-      if (cancelled || mapRef.current !== map) return;
-      if (layers.current.base !== next) {
-        if (layers.current.base) map.removeLayer(layers.current.base);
-        next.addTo(map);
-        layers.current.base = next;
-        next.bringToBack?.();
-      }
-      const labels = layers.current.labelLayer;
-      const wantsLabels = LABELLED_BASEMAPS.has(key);
-      if (wantsLabels && !map.hasLayer(labels)) labels.addTo(map);
-      else if (!wantsLabels && map.hasLayer(labels)) map.removeLayer(labels);
-    };
-    if (cache[key]) show(cache[key]);
-    else {
-      vectorBasemapLayer(L, key)
-        .then((layer) => {
-          cache[key] = layer;
-          show(layer);
-        })
-        // No WebGL, or the tile service is unreachable: stay on imagery.
-        .catch((error) => {
-          console.warn("[Geofences] vector basemap unavailable:", error);
-          show(cache.satellite);
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
+    layers.current.setBasemap?.(basemap);
   }, [basemap]);
 
   // Every zone in its own colour and with its name, so neighbours are told
