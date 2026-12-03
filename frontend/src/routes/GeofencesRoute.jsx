@@ -1,22 +1,24 @@
 import L from "leaflet";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MapPinned, Minus, MousePointerClick, Plus, Save, Search, Spline, Undo2, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LEVEL_STYLES } from "../lib/alarm-levels";
-import { deleteGeofence, getDronePositions, getGeofenceTargets, getLocations, listGeofences, listOrganizations, previewGeofence, saveGeofence } from "../lib/api";
+import { listGeofences, listOrganizations, saveGeofence } from "../lib/api";
 import { formatDistance } from "../lib/geo";
-import { circleAroundAssets, grownRing, polygonSelfIntersects, simplifyRing } from "../lib/fence-placement";
+import { circleAroundAssets, grownRing, simplifyRing } from "../lib/fence-placement";
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
 import { useMe } from "../lib/use-me";
-import { AROUND_MARGIN_M, EMPTY_ZONE, LEVEL_RANK, MAX_STEP_M, expandRule, hasTarget, isPlaced, newRule, toForm, useSettled, useTargetIndex, zonePayload } from "../components/geofences/zone-model";
+import { AROUND_MARGIN_M, EMPTY_ZONE, MAX_STEP_M, hasTarget, isPlaced, newRule, toForm, zonePayload } from "../components/geofences/zone-model";
 import { ZoneMap } from "../components/geofences/ZoneMap";
-import { DEFAULT_RADIUS, MARGINS, MAX_RADIUS_M, PlaceSearch, SIZES, WherePicker } from "../components/geofences/WherePicker";
-import { RuleCard } from "../components/geofences/RuleCard";
-import { ZoneCard, zoneSummary } from "../components/geofences/ZoneCard";
-import { Button, useConfirm } from "../components/ui";
+import { DEFAULT_RADIUS, MARGINS, PlaceSearch, SIZES, WherePicker } from "../components/geofences/WherePicker";
+import { zoneSummary } from "../components/geofences/ZoneCard";
+import { AreaSection } from "../components/geofences/AreaSection";
+import { EditorFooter } from "../components/geofences/EditorFooter";
+import { RulesSection } from "../components/geofences/RulesSection";
+import { ZoneList } from "../components/geofences/ZoneList";
+import { useGeofenceTargets } from "../components/geofences/use-geofence-targets";
+import { useZonePreview } from "../components/geofences/use-zone-preview";
 
 export function GeofencesRoute() {
-  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [zone, setZone] = useState(EMPTY_ZONE);
@@ -32,7 +34,6 @@ export function GeofencesRoute() {
   const [feedback, setFeedback] = useState(null);
   const [basemap, setBasemap] = useState("satellite");
   const [fitToken, setFitToken] = useState(null);
-  const [filter, setFilter] = useState("");
   const fittedRef = useRef(false);
 
   const meQuery = useMe();
@@ -48,161 +49,22 @@ export function GeofencesRoute() {
 
   const zones = useMemo(() => zonesQuery.data?.zones || [], [zonesQuery.data]);
 
-  // Staff see zones from many organizations, so names are loaded for each of
-  // them; everyone else has one organization and this is a single request.
-  const targetOrgs = useMemo(() => {
-    const ids = new Set(orgId ? [orgId] : []);
-    if (isAdmin) zones.forEach((item) => ids.add(String(item.organization_id)));
-    return [...ids];
-  }, [orgId, isAdmin, zones]);
-  const targetQueries = useQueries({
-    queries: (targetOrgs.length || isAdmin ? targetOrgs : [""]).map((id) => ({
-      queryKey: ["geofence-targets", id],
-      queryFn: () => getGeofenceTargets(id),
-      staleTime: 60_000,
-    })),
+  const { targetOrgs, targetQueries, allTargets, targets, index, radiosQuery, positions, radios } = useGeofenceTargets({
+    orgId,
+    isAdmin,
+    zones,
+    editing,
   });
-  const targetsData = targetQueries.map((query) => query.data);
-  const targetsKey = targetsData.map((data) => (data ? 1 : 0)).join("") + targetQueries.map((query) => query.dataUpdatedAt).join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const allTargets = useMemo(() => targetsData.filter(Boolean), [targetsKey]);
-  const targets = targetQueries[targetOrgs.indexOf(orgId)]?.data || (!isAdmin ? targetQueries[0]?.data : null);
-  const index = useTargetIndex(allTargets);
-
-  // Radios report every 3 s; this map refreshes their positions every 5 s.
-  const radiosQuery = useQuery({ queryKey: ["locations"], queryFn: () => getLocations(), refetchInterval: 5_000 });
-  const dronesQuery = useQuery({ queryKey: ["drone-positions"], queryFn: getDronePositions, refetchInterval: 10_000 });
-
-  const positions = useMemo(() => {
-    const map = new Map();
-    for (const row of radiosQuery.data?.data || []) {
-      const lat = Number(row.Lat);
-      const lon = Number(row.Lng ?? row.Lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
-      map.set(`radio:${row.Uid}`, { lat, lon });
-    }
-    for (const drone of dronesQuery.data?.drones || []) {
-      const lat = Number(drone.lat);
-      const lon = Number(drone.lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
-      map.set(`drone:${drone.sysid}`, { lat, lon });
-    }
-    return map;
-  }, [radiosQuery.data, dronesQuery.data]);
-
-  // Only this organization's radios, once we know which those are.
-  const radios = useMemo(() => {
-    const source = editing ? (targets ? [targets] : []) : allTargets;
-    const known = source.length ? new Set(source.flatMap((item) => (item.radios || []).map((radio) => `radio:${radio.device_id}`))) : null;
-    const list = [];
-    for (const [key, position] of positions) {
-      if (!key.startsWith("radio:")) continue;
-      if (known && !known.has(key)) continue;
-      list.push({ key, id: key.slice(6), name: index.names.get(key) || `Radio ${key.slice(6)}`, ...position });
-    }
-    return list;
-  }, [positions, targets, allTargets, editing, index]);
-
-  // Everyone the rules being edited watch.
-  const highlighted = useMemo(() => {
-    const keys = new Set();
-    if (!editing) return keys;
-    for (const rule of rules) {
-      for (const target of rule.targets) {
-        for (const key of index.members.get(`${target.target_type}:${target.target_id}`) || []) keys.add(key);
-      }
-    }
-    return keys;
-  }, [editing, rules, index]);
-
-  const placed = isPlaced(zone);
-  const crossed = zone.shape_type === "polygon" && zone.points.length >= 4 && polygonSelfIntersects(zone.points);
-  const expanded = useMemo(() => rules.flatMap(expandRule), [rules]);
-
-  const previewInput = useSettled(
-    editing && placed && !crossed && !drawing && expanded.length && orgId
-      ? JSON.stringify({ organization_id: Number(orgId), ...zonePayload(zone), rules: expanded.map((item) => item.payload) })
-      : null,
-    300,
-  );
-  const previewQuery = useQuery({
-    queryKey: ["geofence-preview", previewInput],
-    queryFn: () => previewGeofence(JSON.parse(previewInput)),
-    enabled: Boolean(previewInput),
-    staleTime: 5_000,
-    placeholderData: (previous) => previous,
+  const { highlighted, placed, crossed, expanded, previewQuery, verdictByKey, focusRule, members, breachTotal } = useZonePreview({
+    editing,
+    zone,
+    rules,
+    drawing,
+    orgId,
+    focusKey,
+    positions,
+    index,
   });
-  // The server answers per stored rule; each card shows the union of its own,
-  // one entry per radio even when a radio is picked and also in a chosen unit.
-  const previewFor = previewInput;
-  const verdictByKey = useMemo(() => {
-    const map = new Map();
-    const answers = previewQuery.data?.rules;
-    if (!answers) return map;
-    const sent = previewFor ? JSON.parse(previewFor).rules : [];
-    const cardOf = new Map(expanded.map((item) => [JSON.stringify(item.payload), item]));
-    sent.forEach((payload, i) => {
-      const item = cardOf.get(JSON.stringify(payload));
-      if (!item || !answers[i]) return;
-      const entry = map.get(item.cardKey) || { members: new Map(), freshBreach: new Set() };
-      for (const member of answers[i].members) {
-        const key = `${member.asset_type}:${member.asset_id}`;
-        const known = entry.members.get(key);
-        // A radio past several steps is shown at the loudest one it is past.
-        const louder = member.state === "breach" && (known?.state !== "breach" || LEVEL_RANK[item.level] > LEVEL_RANK[known.level]);
-        if (!known || louder) entry.members.set(key, member.state === "breach" ? { ...member, level: item.level } : member);
-        if (item.fresh && member.state === "breach") entry.freshBreach.add(key);
-      }
-      map.set(item.cardKey, entry);
-    });
-    for (const [key, entry] of map) {
-      const members = [...entry.members.values()];
-      map.set(key, {
-        members,
-        freshBreach: entry.freshBreach.size,
-        summary: {
-          total: members.length,
-          ok: members.filter((m) => m.state === "ok").length,
-          breach: members.filter((m) => m.state === "breach").length,
-          unknown: members.filter((m) => m.state === "unknown").length,
-        },
-      });
-    }
-    return map;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewQuery.data]);
-
-  const focusRule = rules.find((rule) => rule.key === focusKey) || rules[0] || null;
-
-  // Coloured dots: the server's verdict for the focused rule, else just "watched".
-  const members = useMemo(() => {
-    const map = new Map();
-    if (!editing) return map;
-    const verdict = focusRule ? verdictByKey.get(focusRule.key) : null;
-    if (verdict && placed) {
-      for (const member of verdict.members) {
-        const breachWord = focusRule.trigger === "exit" ? "outside" : "too close";
-        const okWord = focusRule.trigger === "exit" ? "inside" : "clear";
-        map.set(`${member.asset_type}:${member.asset_id}`, {
-          ...member,
-          label:
-            member.state === "breach"
-              ? `${breachWord} · ${LEVEL_STYLES[member.level]?.label || "alarm"}`
-              : member.state === "ok" ? okWord : "not reporting",
-        });
-      }
-      return map;
-    }
-    for (const key of highlighted) {
-      const position = positions.get(key);
-      if (position) map.set(key, { ...position, name: index.names.get(key) || key, state: "pending", label: "watched" });
-    }
-    return map;
-  }, [editing, focusRule, verdictByKey, placed, highlighted, positions, index]);
-
-  // Only new or changed rules are affected by "don't alarm": the rest keep
-  // their state, and anyone in breach on them has already alarmed.
-  const breachTotal = [...verdictByKey.values()].reduce((sum, verdict) => sum + verdict.freshBreach, 0);
 
   // First load: frame the zones and radios, so the map opens where the work is.
   useEffect(() => {
@@ -411,23 +273,6 @@ export function GeofencesRoute() {
     onError: (err) => setError(err.message),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: deleteGeofence,
-    // Gone from the list at once; put back if the server refuses.
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["geofences"] });
-      const previous = queryClient.getQueryData(["geofences"]);
-      queryClient.setQueryData(["geofences"], (current) =>
-        current ? { ...current, zones: current.zones.filter((item) => Number(item.id) !== Number(id)) } : current,
-      );
-      return { previous };
-    },
-    onError: (err, _id, context) => {
-      if (context?.previous) queryClient.setQueryData(["geofences"], context.previous);
-      setFeedback(err.message);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["geofences"] }),
-  });
 
   function submit(event) {
     event.preventDefault();
@@ -451,9 +296,6 @@ export function GeofencesRoute() {
 
   const place = previewQuery.data?.place;
   const summary = zoneSummary(zone, placed && !drawing, area?.label || place?.label, radios);
-  const visibleZones = filter.trim()
-    ? zones.filter((item) => item.name.toLowerCase().includes(filter.trim().toLowerCase()))
-    : zones;
 
   return (
     <main className="flex h-screen w-screen flex-col overflow-hidden bg-ops-bg pt-[var(--ops-chrome)] text-neutral-200">
@@ -499,134 +341,19 @@ export function GeofencesRoute() {
                   />
                 ) : (
                   <>
-                    <section>
-                      <div className="mb-2 flex items-center justify-between">
-                        <h2 className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">Area</h2>
-                        <button
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-bold text-neutral-400 hover:bg-white/5 hover:text-neutral-100"
-                          onClick={changePlace}
-                          type="button"
-                        >
-                          <ArrowLeft size={11} /> Change place
-                        </button>
-                      </div>
+                    <AreaSection
+                      area={area}
+                      changePlace={changePlace}
+                      drawMode={drawMode}
+                      drawing={drawing}
+                      setDrawMode={setDrawMode}
+                      setDrawing={setDrawing}
+                      setFitToken={setFitToken}
+                      stepMargin={stepMargin}
+                      updateZone={updateZone}
+                      zone={zone}
+                    />
 
-                      {drawing ? (
-                        <>
-                          <div className="grid grid-cols-2 gap-1 rounded-md bg-black/30 p-0.5">
-                            {[["tap", MousePointerClick, "Tap corners"], ["trace", Spline, "Trace with finger"]].map(([mode, Icon, label]) => (
-                              <button
-                                className={`inline-flex items-center justify-center gap-1.5 rounded px-2 py-1.5 text-[10px] font-bold transition-colors ${drawMode === mode ? "bg-white/[0.12] text-neutral-100 shadow-sm" : "text-neutral-500 hover:text-neutral-300"}`}
-                                key={mode}
-                                onClick={() => {
-                                  setDrawMode(mode);
-                                  updateZone({ points: [] });
-                                }}
-                                type="button"
-                              >
-                                <Icon size={12} /> {label}
-                              </button>
-                            ))}
-                          </div>
-                          <p className="mt-2 rounded-md border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[10px] leading-relaxed text-neutral-400">
-                            {drawMode === "trace"
-                              ? "Press on the map and draw all the way round the area, then let go. Zoom with the + and − buttons."
-                              : `Tap the map at each corner (${zone.points.length} so far). Tap the first corner, or press Done, to close it.`}
-                          </p>
-                          {drawMode === "tap" && zone.points.length ? (
-                            <div className="mt-2 flex gap-2">
-                              <Button
-                                variant="outline"
-                                size="xs"
-                                className="flex-1"
-                                onClick={() => updateZone({ points: zone.points.slice(0, -1) })}
-                              >
-                                <Undo2 size={12} /> Undo last corner
-                              </Button>
-                              {zone.points.length >= 3 ? (
-                                <button
-                                  className="flex-1 rounded-md bg-ops-red-400 px-3 py-2 text-[10px] font-bold text-black hover:opacity-90"
-                                  onClick={() => setDrawing(false)}
-                                  type="button"
-                                >
-                                  Done
-                                </button>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </>
-                      ) : zone.shape_type === "circle" ? (
-                        <>
-                          <p className="mb-1.5 text-[11px] font-bold text-neutral-200">How big?</p>
-                          <div className="flex flex-wrap gap-1">
-                            {SIZES.map((size) => (
-                              <button
-                                className={`rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-colors ${Number(zone.radius_m) === size.radius ? "border-ops-red-400 bg-ops-red-400 text-black" : "border-white/10 text-neutral-300 hover:border-white/25 hover:text-neutral-100"}`}
-                                key={size.label}
-                                onClick={() => {
-                                  updateZone({ radius_m: size.radius });
-                                  setFitToken({ bounds: L.latLng(zone.center_lat, zone.center_lon).toBounds(size.radius * 2.8), key: Date.now() });
-                                }}
-                                type="button"
-                              >
-                                {size.label} <span className="font-normal opacity-70">{formatDistance(size.radius)}</span>
-                              </button>
-                            ))}
-                          </div>
-                          {/* Same as an alarm step: type the metres, and the words say what they are measured from. */}
-                          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-400">
-                            <span>Radius</span>
-                            <input
-                              aria-label="Radius in metres"
-                              className="field-input w-24 py-1 text-[10px]"
-                              max={MAX_RADIUS_M}
-                              min="1"
-                              onChange={(event) => updateZone({ radius_m: event.target.value === "" ? "" : Math.min(MAX_RADIUS_M, Math.max(0, Number(event.target.value))) })}
-                              type="number"
-                              value={zone.radius_m === "" ? "" : Math.round(Number(zone.radius_m))}
-                            />
-                            <span>m from the centre</span>
-                          </div>
-                          <p className="mt-1.5 text-[10px] text-neutral-500">Or drag the red dot on the map. Drag the white dot to move it.</p>
-                        </>
-                      ) : (
-                        <>
-                          {area?.border ? (
-                            <div className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.02] px-2.5 py-2">
-                              <span className="min-w-0 flex-1 text-[11px] text-neutral-300">
-                                Border of <span className="font-bold text-neutral-100">{area.label}</span>
-                                {area.margin ? <span className="text-neutral-500"> + {formatDistance(area.margin)}</span> : null}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                square
-                                aria-label="Smaller"
-                                disabled={!area.margin}
-                                onClick={() => stepMargin(-1)}
-                                title="Smaller"
-                              >
-                                <Minus size={12} />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                square
-                                aria-label="Bigger"
-                                disabled={area.margin === MARGINS[MARGINS.length - 1]}
-                                onClick={() => stepMargin(1)}
-                                title="Bigger"
-                              >
-                                <Plus size={12} />
-                              </Button>
-                            </div>
-                          ) : null}
-                          <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
-                            Drag a corner to move it. Drag an edge dot to add a corner. Double-click a corner to remove it.
-                          </p>
-                        </>
-                      )}
-                    </section>
 
                     <section>
                       <input
@@ -638,138 +365,45 @@ export function GeofencesRoute() {
                       />
                     </section>
 
-                    <section>
-                      <h2 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-neutral-500">Radios to watch</h2>
-                      <div className="space-y-2">
-                        {rules.map((rule) => (
-                          <RuleCard
-                            focused={focusRule?.key === rule.key}
-                            index={index}
-                            key={rule.key}
-                            onChange={(patch) => updateRule(rule.key, patch)}
-                            onFocus={() => setFocusKey(rule.key)}
-                            onRemove={() => setRules((current) => current.filter((item) => item.key !== rule.key))}
-                            onToggle={(type, id) => toggleTarget(rule.key, type, id)}
-                            removable={rules.length > 1}
-                            rule={rule}
-                            targets={targets}
-                            verdict={verdictByKey.get(rule.key)}
-                          />
-                        ))}
-                      </div>
-                      <button
-                        className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-white/15 px-3 py-2 text-[10px] font-bold text-neutral-400 hover:border-white/30 hover:text-neutral-200"
-                        onClick={() => {
-                          const rule = newRule();
-                          setRules((current) => [...current, rule]);
-                          setFocusKey(rule.key);
-                        }}
-                        type="button"
-                      >
-                        <Plus size={12} /> Add radios with a different alarm
-                      </button>
-                      <p className="mt-1.5 text-[9px] text-neutral-600">Tip: click radios on the map to add or remove them.</p>
-                    </section>
+                    <RulesSection
+                      focusRule={focusRule}
+                      index={index}
+                      rules={rules}
+                      setFocusKey={setFocusKey}
+                      setRules={setRules}
+                      targets={targets}
+                      toggleTarget={toggleTarget}
+                      updateRule={updateRule}
+                      verdictByKey={verdictByKey}
+                    />
                   </>
                 )}
               </div>
 
               {!placed && !drawing ? null : (
-              <footer className="border-t border-white/10 bg-black/40 p-3">
-                {summary ? <p className="mb-2 text-[11px] leading-relaxed text-neutral-300">{summary}</p> : null}
-                {error ? (
-                  <p className="mb-2 rounded border border-ops-red-400/25 bg-ops-red/[0.07] px-2 py-1.5 text-[10px] text-ops-red-200">{error}</p>
-                ) : null}
-                {breachTotal ? (
-                  <label className="mb-2 flex cursor-pointer items-start gap-2 rounded border border-ops-amber/25 bg-ops-amber/[0.06] p-2 text-[10px] text-ops-amber-200">
-                    <input checked={quiet} className="mt-0.5" onChange={(event) => setQuiet(event.target.checked)} type="checkbox" />
-                    <span>
-                      Don&apos;t alarm for the {breachTotal} already on the wrong side.
-                      <span className="mt-0.5 block text-ops-amber-100/60">They alarm normally the next time they cross.</span>
-                    </span>
-                  </label>
-                ) : null}
-                {!expanded.length ? <p className="mb-2 text-[10px] text-neutral-500">No one is watched yet. The zone will be saved without alarms.</p> : null}
-                <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ops-red-400 px-4 py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-40"
-                  disabled={saveMutation.isPending}
-                  type="submit"
-                >
-                  <Save size={14} /> {saveMutation.isPending ? "Saving…" : "Save zone"}
-                </button>
-              </footer>
+                <EditorFooter
+                  breachTotal={breachTotal}
+                  error={error}
+                  expanded={expanded}
+                  quiet={quiet}
+                  saving={saveMutation.isPending}
+                  setQuiet={setQuiet}
+                  summary={summary}
+                />
               )}
             </form>
           ) : (
-            <>
-              <header className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
-                <MapPinned className="text-ops-red-400" size={16} />
-                <h1 className="text-[12px] font-bold text-neutral-100">Geofences</h1>
-                <span className="text-[10px] text-neutral-600">{zones.length}</span>
-                {canManage ? (
-                  <button
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-ops-red-400 px-2.5 py-1.5 text-[10px] font-bold text-black hover:opacity-90 active:opacity-80"
-                    onClick={startNew}
-                    type="button"
-                  >
-                    <Plus size={12} /> New zone
-                  </button>
-                ) : null}
-              </header>
-
-              {feedback ? (
-                <div className="flex items-start gap-2 border-b border-ops-green-400/25 bg-ops-green-400/[0.07] px-3 py-2 text-[10px] text-ops-green-200" role="status">
-                  <span className="flex-1">{feedback}</span>
-                  <button aria-label="Dismiss" className="opacity-60 hover:opacity-100" onClick={() => setFeedback(null)} type="button">
-                    <X size={12} />
-                  </button>
-                </div>
-              ) : null}
-
-              {zones.length > 6 ? (
-                <div className="relative border-b border-white/10 px-3 py-2">
-                  <Search className="absolute left-[22px] top-1/2 -translate-y-1/2 text-neutral-600" size={12} />
-                  <input
-                    aria-label="Filter zones"
-                    className="field-input pl-8"
-                    onChange={(event) => setFilter(event.target.value)}
-                    placeholder="Filter zones"
-                    value={filter}
-                  />
-                </div>
-              ) : null}
-
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-                {zonesQuery.isLoading
-                  ? [0, 1, 2].map((n) => <div className="h-20 animate-pulse rounded-lg bg-white/[0.03]" key={n} />)
-                  : null}
-                {visibleZones.map((item) => (
-                  <ZoneCard
-                    canManage={canManage}
-                    index={index}
-                    key={item.id}
-                    onDelete={async () => {
-                      if (await confirm({ title: `Delete ${item.name}?`, message: "Its alarms stop.", confirmLabel: "Delete zone" })) {
-                        deleteMutation.mutate(item.id);
-                      }
-                    }}
-                    onEdit={() => startEdit(item)}
-                    onFocus={() => focusZone(item)}
-                    zone={item}
-                  />
-                ))}
-                {zonesQuery.isSuccess && !visibleZones.length ? (
-                  <div className="rounded-lg border border-white/10 p-6 text-center">
-                    <p className="text-xs font-bold text-neutral-300">{zones.length ? "No zones match." : "No zones yet"}</p>
-                    {!zones.length ? (
-                      <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
-                        Draw one with New zone, or click a radio on the map to start from it.
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </>
+            <ZoneList
+              canManage={canManage}
+              feedback={feedback}
+              index={index}
+              onEdit={startEdit}
+              onFocus={focusZone}
+              onNew={startNew}
+              setFeedback={setFeedback}
+              zones={zones}
+              zonesQuery={zonesQuery}
+            />
           )}
         </aside>
 

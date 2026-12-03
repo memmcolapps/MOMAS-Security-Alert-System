@@ -11,10 +11,6 @@ import { SOS_STALE_LABEL_SEC, radioIcon, removePin } from "./markers";
 const RED = COLORS.red.DEFAULT;
 const GREEN = COLORS.green.DEFAULT;
 
-// What a radio is doing, in the order an operator cares about it. One status
-// per radio drives its pin, the counts bar and the fleet list alike.
-export const RADIO_STATUSES = ["sos", "moving", "online", "nofix", "offline"];
-
 // Which statuses each counts-bar filter shows. "online" means the network can
 // reach the radio, so it takes in the moving and no-fix ones too.
 const FILTER_SHOWS = {
