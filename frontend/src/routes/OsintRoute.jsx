@@ -12,7 +12,7 @@ import {
   saveOsintSource,
 } from "../lib/api";
 import { formatDateTime, timeAgo } from "../lib/format";
-import { Badge, Button, Card, Empty, Field, SectionLabel } from "../components/ui";
+import { Badge, Button, Card, Empty, Field, SectionLabel, Skeleton, SkeletonCards, SkeletonRows } from "../components/ui";
 
 
 
@@ -260,8 +260,8 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
       </aside>
 
       <div className="grid min-w-0 content-start gap-5">
-        <Card inset title="Managed sources" action={loading ? <RefreshCw size={13} className="animate-spin text-neutral-500" /> : null}>
-          {sources.length ? sources.map((source) => (
+        <Card inset title="Managed sources">
+          {loading ? <SkeletonCards count={3} /> : sources.length ? sources.map((source) => (
             <ManagedSourceRow
               key={source.id}
               source={source}
@@ -276,7 +276,7 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
           )) : <Empty className="rounded-lg border border-dashed border-white/10">No managed sources yet.</Empty>}
         </Card>
         <Card inset title="Discovered from collected items">
-          {discovered.length ? discovered.map((source) => (
+          {loading ? <SkeletonCards count={2} /> : discovered.length ? discovered.map((source) => (
             <Row key={`${source.source_type}-${source.locator}`} title={source.name} meta={`${source.source_type} · ${source.item_count} item(s) · ${formatDateTime(source.last_seen)}`} badge="observed" />
           )) : <Empty className="rounded-lg border border-dashed border-white/10">No discovered sources yet.</Empty>}
         </Card>
@@ -313,14 +313,14 @@ function AnalyticsPanel({ sources, trends, loading }) {
   const top = sources[0];
   return (
     <section className="p-5">
-      <Card inset title="Source reliability analytics" action={loading ? <RefreshCw size={13} className="animate-spin text-neutral-500" /> : null}>
+      <Card inset title="Source reliability analytics">
         <div className="mb-4 grid gap-3 md:grid-cols-4">
-          <MetricBox label="Sources" value={sources.length} />
-          <MetricBox label="Best source" value={top?.source || "-"} small />
-          <MetricBox label="Best reliability" value={top ? `${top.reliability_index || 0}%` : "-"} />
-          <MetricBox label="30d trend points" value={trends.length} />
+          <MetricBox label="Sources" value={sources.length} loading={loading} />
+          <MetricBox label="Best source" value={top?.source || "-"} small loading={loading} />
+          <MetricBox label="Best reliability" value={top ? `${top.reliability_index || 0}%` : "-"} loading={loading} />
+          <MetricBox label="30d trend points" value={trends.length} loading={loading} />
         </div>
-        {sources.length ? (
+        {loading ? <SkeletonRows count={5} /> : sources.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-[10px] uppercase tracking-wide text-neutral-500">
@@ -364,10 +364,14 @@ function AnalyticsPanel({ sources, trends, loading }) {
   );
 }
 
-function MetricBox({ label, value, small }) {
+function MetricBox({ label, value, small, loading }) {
   return (
     <div className="rounded border border-white/10 bg-black/25 p-3">
-      <div className={`${small ? "text-sm" : "text-xl"} font-black text-ops-red`}>{value}</div>
+      {loading ? (
+        <Skeleton className={`${small ? "my-0.5 h-4" : "my-1 h-5"} w-12`} />
+      ) : (
+        <div className={`${small ? "text-sm" : "text-xl"} font-black text-ops-red`}>{value}</div>
+      )}
       <SectionLabel as="div" className="mt-1">{label}</SectionLabel>
     </div>
   );

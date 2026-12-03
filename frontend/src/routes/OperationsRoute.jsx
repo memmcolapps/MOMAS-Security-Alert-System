@@ -601,7 +601,7 @@ export function OperationsRoute() {
         <IncidentEvidenceDrawer
           evidence={evidenceQuery.data?.evidence || []}
           incident={selectedIncident}
-          loading={evidenceQuery.isLoading || evidenceQuery.isFetching}
+          loading={evidenceQuery.isLoading}
           onClose={() => setSelectedIncidentId(null)}
         />
       ) : null}

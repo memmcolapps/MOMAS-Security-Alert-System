@@ -1,9 +1,9 @@
-import { AlertTriangle, ChevronRight, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronRight, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import { formatDateTime } from "../../lib/format";
 import { ageTone, alarmReference, displayName, elapsed, lifecycle, radioSync } from "./alarm-model";
 import { KindTag } from "./AlarmParts";
-import { Badge } from "../ui";
+import { Badge, SkeletonRows } from "../ui";
 
 /**
  * The alarm table. `allClear` says the empty state means nothing is open,
@@ -33,9 +33,7 @@ export function AlarmList({ alerts: visibleAlerts, loading, selectedId, onSelect
         <span />
       </div>
       {loading ? (
-        <div className="flex h-52 items-center justify-center gap-2 text-xs text-neutral-500">
-          <RefreshCw size={15} className="animate-spin" /> Loading alarms…
-        </div>
+        <SkeletonRows count={6} />
       ) : visibleAlerts.length ? (
         // Arrow keys walk the rows; each row stays a real button so Enter and
         // Space keep working and screen readers still announce it as one.

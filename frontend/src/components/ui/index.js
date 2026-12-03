@@ -10,6 +10,6 @@ export { FilterChips } from "./FilterChips";
 export { SectionLabel } from "./SectionLabel";
 export { SegmentedControl } from "./SegmentedControl";
 export { PanelSection, SidePanel } from "./SidePanel";
-export { Skeleton, SkeletonRows } from "./Skeleton";
+export { Skeleton, SkeletonCards, SkeletonRows } from "./Skeleton";
 export { Switch } from "./Switch";
 export { useEscapeKey } from "./use-escape-key";

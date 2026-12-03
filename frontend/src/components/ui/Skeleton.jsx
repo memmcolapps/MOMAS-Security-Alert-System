@@ -20,3 +20,17 @@ export function SkeletonRows({ count = 6 }) {
     </div>
   );
 }
+
+// Placeholder boxes for a list of boxed items: evidence, sources.
+export function SkeletonCards({ count = 3 }) {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="mb-2 rounded border border-white/10 bg-black/25 p-3">
+          <Skeleton className="h-3 w-3/5" />
+          <Skeleton className="mt-2 h-2.5 w-2/5 bg-white/[0.05]" />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,8 +1,8 @@
-import { Download, ExternalLink, FileSearch, RefreshCw, X } from "lucide-react";
+import { Download, ExternalLink, FileSearch, X } from "lucide-react";
 import { getIncidentReport } from "../../lib/api";
 import { safeUrl } from "../../lib/domain";
 import { relativeDay } from "../../lib/format";
-import { Badge, Button } from "../ui";
+import { Badge, Button, Skeleton, SkeletonCards } from "../ui";
 
 async function downloadIncidentReport(incidentId) {
   const result = await getIncidentReport(incidentId);
@@ -61,7 +61,7 @@ export function IncidentEvidenceDrawer({ incident, evidence, loading, onClose })
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded border border-white/10 bg-black/25 p-2">
-            <div className="text-base font-black text-ops-red">{evidence.length}</div>
+            {loading ? <Skeleton className="mx-auto my-1 h-4 w-6" /> : <div className="text-base font-black text-ops-red">{evidence.length}</div>}
             <div className="text-[8px] uppercase tracking-wide text-neutral-600">Evidence</div>
           </div>
           <div className="rounded border border-white/10 bg-black/25 p-2">
@@ -83,9 +83,7 @@ export function IncidentEvidenceDrawer({ incident, evidence, loading, onClose })
 
       <div className="flex-1 overflow-y-auto p-3.5">
         {loading ? (
-          <div className="flex h-24 items-center justify-center gap-2 text-xs text-neutral-500">
-            <RefreshCw size={14} className="animate-spin" /> Loading evidence...
-          </div>
+          <SkeletonCards count={3} />
         ) : evidence.length ? (
           evidence.map((item) => (
             <article className="mb-3 rounded border border-white/10 bg-black/25 p-3" key={item.id}>

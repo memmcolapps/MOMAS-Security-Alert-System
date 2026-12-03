@@ -3,7 +3,7 @@ import { Bell, ChevronRight, RefreshCw, SatelliteDish } from "lucide-react";
 import { triggerScrape } from "../../lib/api";
 import { NIGERIAN_STATES, severityColors, typeIcons } from "../../lib/domain";
 import { relativeDay } from "../../lib/format";
-import { Button } from "../ui";
+import { Button, Skeleton } from "../ui";
 
 function iconForType(type) {
   return typeIcons[type] || "fa-circle-exclamation";
@@ -89,8 +89,21 @@ export function IntelligenceFeed({
 
       <div className="scrollbar-thin flex-1 overflow-y-auto">
         {incidentQuery.isLoading ? (
-          <div className="flex h-28 items-center justify-center gap-2 text-xs text-neutral-500">
-            <RefreshCw size={14} className="animate-spin" /> Loading...
+          // Shaped like the incident rows: title, place and date, evidence.
+          <div aria-busy="true" aria-label="Loading incidents">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="border-b border-white/5 px-3.5 py-2.5">
+                <div className="mb-1.5 flex items-center gap-2">
+                  <Skeleton className="h-3 w-3 rounded-full" />
+                  <Skeleton className="h-3 w-3/4" />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-2.5 w-2/5 bg-white/[0.05]" />
+                  <Skeleton className="h-2.5 w-10 bg-white/[0.05]" />
+                </div>
+                <Skeleton className="mt-1.5 h-2 w-1/4 bg-white/[0.04]" />
+              </div>
+            ))}
           </div>
         ) : visibleIncidents.length ? (
           visibleIncidents.map((incident) => (
