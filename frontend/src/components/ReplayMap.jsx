@@ -4,13 +4,12 @@ import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, satelliteLayer } from "../lib/
 import { escapeHtml } from "../lib/domain";
 import { mainCluster, pathIndexAt, radioStateAt } from "../lib/fleet-replay";
 import { replayPosition } from "../lib/radio-replay";
+import { formatDuration, formatTime } from "../lib/format";
 
 const NIGERIA_CENTER = [9.0, 8.5];
 // Kept clear for the fleet panel on the left and the timeline along the bottom.
 const FIT_PADDING = { paddingTopLeft: [380, 90], paddingBottomRight: [60, 170], maxZoom: 17 };
 const TAIL_MS = 10 * 60_000;
-const time = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-
 // The route up to t, split wherever the radio jumped, ending where it is now.
 function routeUpTo(path, t, here, sinceT = -Infinity) {
   const pieces = [];
@@ -119,7 +118,7 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
     }
     for (const radio of fleet.still) {
       L.circleMarker([radio.lat, radio.lon], { radius: 4, color: "#0a0a0a", weight: 1, fillColor: "#a3a3a3", fillOpacity: 0.85 })
-        .bindTooltip(`${escapeHtml(names(radio.uid))} · stayed put · ${time(radio.firstAt)}–${time(radio.lastAt)}`, { direction: "top" })
+        .bindTooltip(`${escapeHtml(names(radio.uid))} · stayed put · ${formatTime(radio.firstAt)}–${formatTime(radio.lastAt)}`, { direction: "top" })
         .addTo(layers.still);
     }
     // Open on where most of the movement was. One radio on a trip to Abuja
@@ -181,7 +180,7 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
         fillColor: radio.colour,
         fillOpacity: 0.18,
       })
-        .bindTooltip(`Stop ${index + 1} · ${Math.round(stop.durationSec / 60)} min · ${time(stop.from)}–${time(stop.to)}`, { direction: "top" })
+        .bindTooltip(`Stop ${index + 1} · ${formatDuration(stop.durationSec)} · ${formatTime(stop.from)}–${formatTime(stop.to)}`, { direction: "top" })
         .addTo(layers.stops);
     });
     map.fitBounds(L.latLngBounds(radio.path.map((point) => [point.lat, point.lon])), FIT_PADDING);

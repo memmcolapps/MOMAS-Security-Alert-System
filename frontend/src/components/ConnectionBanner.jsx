@@ -1,14 +1,9 @@
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useConnection } from "../lib/connection";
 import { applyUpdate, useUpdateReady } from "../lib/service-worker";
+import { formatSmartTime } from "../lib/format";
 import { Button } from "./ui";
 
-function formatSyncTime(timestamp) {
-  const date = new Date(timestamp);
-  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (date.toDateString() === new Date().toDateString()) return time;
-  return `${date.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
-}
 
 // Sits in the fixed chrome under the radio bar. Offline, the map still shows
 // the last data it had, and an operator who misses that will trust positions
@@ -23,7 +18,7 @@ export function ConnectionBanner() {
         <WifiOff size={13} className="shrink-0" />
         <span className="font-semibold">{online ? "Can't reach the EPAIL server." : "You're offline."}</span>
         <span className="text-amber-200/80">
-          {lastSyncAt ? `Showing data from ${formatSyncTime(lastSyncAt)}. ` : ""}
+          {lastSyncAt ? `Showing data from ${formatSmartTime(lastSyncAt)}. ` : ""}
           Alarms, tracking and live radio are paused until the connection is back.
         </span>
       </div>

@@ -9,7 +9,7 @@ import {
   updateOrgChannel,
 } from "../../lib/api";
 import { useLiveRadioSession } from "../../lib/live-radio-session";
-import { plural } from "./shared";
+import { plural } from "../../lib/format";
 import { Button, Empty, Field, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
 
 // Channels are the organization's talk groups: the radios on one hear each

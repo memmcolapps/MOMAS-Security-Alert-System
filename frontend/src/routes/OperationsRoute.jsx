@@ -39,7 +39,6 @@ import {
   getIncidentReport,
   getIncidents,
   getLocations,
-  getMe,
   getRadioTracks,
   getRadioReplay,
   getRadioCoverage,
@@ -56,13 +55,13 @@ import { MODULES, hasRadioNetwork, isVehicle, moduleSet } from "../lib/modules";
 import {
   NIGERIAN_STATES,
   rangeForMode,
-  relativeDate,
   safeUrl,
   severityColors,
-  severityLabels,
   todayISO,
   typeIcons,
 } from "../lib/domain";
+import { relativeDay } from "../lib/format";
+import { useMe } from "../lib/use-me";
 import { Button } from "../components/ui";
 
 const modes = [
@@ -205,7 +204,7 @@ function usePersistentChoice(key, fallback, allowed) {
 
 export function OperationsRoute() {
   const queryClient = useQueryClient();
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const user = meQuery.data?.user;
   const membership = user?.active_membership || user?.memberships?.[0];
   const enabledModules = isPlatformStaff(user) ? new Set(MODULES) : moduleSet(membership?.modules);
@@ -1127,7 +1126,7 @@ export function OperationsRoute() {
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-500">
                   <span>{[incident.location, incident.state].filter(Boolean).join(", ") || "Nigeria"}</span>
-                  <span className="ml-auto">{relativeDate(incident.date)}</span>
+                  <span className="ml-auto">{relativeDay(incident.date)}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-[9px] text-neutral-600">
                   <span>{incident.evidence_count || 0} evidence</span>
@@ -1197,7 +1196,7 @@ export function OperationsRoute() {
               {activeAlerts.length} active alarm{activeAlerts.length === 1 ? "" : "s"}
             </div>
             <p className="truncate text-[9px] text-neutral-500">
-              Latest: {activeAlerts[0].asset_name || activeAlerts[0].dev_name || activeAlerts[0].device_name || `Device ${activeAlerts[0].device_id}`} · {relativeDate(activeAlerts[0].triggered_at)}
+              Latest: {activeAlerts[0].asset_name || activeAlerts[0].dev_name || activeAlerts[0].device_name || `Device ${activeAlerts[0].device_id}`} · {relativeDay(activeAlerts[0].triggered_at)}
             </p>
           </div>
           {isRadioSos(activeAlerts[0]) && !trackedIds.has(String(activeAlerts[0].device_id)) ? (
@@ -1331,7 +1330,7 @@ function IncidentEvidenceDrawer({ incident, evidence, loading, onClose }) {
                 </p>
               ) : null}
               <div className="mt-2 flex items-center justify-between text-[10px] text-neutral-600">
-                <span>{item.published_at ? relativeDate(item.published_at) : "No publish date"}</span>
+                <span>{item.published_at ? relativeDay(item.published_at) : "No publish date"}</span>
                 {safeUrl(item.source_url) ? (
                   <a className="inline-flex items-center gap-1 text-ops-red hover:text-red-300" href={safeUrl(item.source_url)} target="_blank" rel="noreferrer">
                     Source <ExternalLink size={11} />

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Crosshair, ExternalLink, Navigation, X } from "lucide-react";
-import { formatDistance, compassPoint, navigationUrl, useFollow } from "../lib/follow-session";
+import { navigationUrl, useFollow } from "../lib/follow-session";
+import { compassPoint, formatDistance } from "../lib/geo";
 
 /**
  * The responding vehicle's strip. Deliberately not a map overlay: it stays put

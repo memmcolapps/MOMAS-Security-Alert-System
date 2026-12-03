@@ -1,7 +1,8 @@
 import { History, Pause, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { compassFor } from "../lib/radio-motion";
+import { compassPoint } from "../lib/geo";
 import { replayPosition } from "../lib/radio-replay";
+import { formatDuration, formatTime } from "../lib/format";
 
 export const REPLAY_WINDOWS = [
   ["1h", "Last hour"],
@@ -22,11 +23,6 @@ export function replayRange(choice, now = Date.now()) {
 }
 
 const SPEEDS = [10, 30, 60, 120];
-
-const clock = (ms) =>
-  new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-const minutes = (sec) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min` : `${Math.round(sec / 60)} min`);
 
 /**
  * A radio's shift played back: where it went, where it stopped and for how
@@ -113,7 +109,7 @@ export function ReplayPanel({ device, choice, onChoice, replay, loading, error, 
               className="h-1 flex-1 accent-violet-400"
               aria-label="Replay time"
             />
-            <span className="w-[62px] shrink-0 text-right font-mono tabular-nums text-neutral-100">{time ? clock(time) : "—"}</span>
+            <span className="w-[62px] shrink-0 text-right font-mono tabular-nums text-neutral-100">{time ? formatTime(time, { seconds: true }) : "—"}</span>
             <select
               value={speed}
               onChange={(event) => setSpeed(Number(event.target.value))}
@@ -129,7 +125,7 @@ export function ReplayPanel({ device, choice, onChoice, replay, loading, error, 
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-neutral-500">
             <span>
-              {clock(replay.from)}–{clock(replay.to)}
+              {formatTime(replay.from, { seconds: true })}–{formatTime(replay.to, { seconds: true })}
             </span>
             <span>{(replay.distanceM / 1000).toFixed(2)} km travelled</span>
             <span>
@@ -137,7 +133,7 @@ export function ReplayPanel({ device, choice, onChoice, replay, loading, error, 
             </span>
             {here?.moving ? (
               <span className="text-violet-200">
-                {Math.round(here.speedMs * 3.6)} km/h {compassFor(here.bearing) || ""}
+                {Math.round(here.speedMs * 3.6)} km/h {compassPoint(here.bearing, { points: 8 }) || ""}
               </span>
             ) : null}
           </div>
@@ -153,7 +149,7 @@ export function ReplayPanel({ device, choice, onChoice, replay, loading, error, 
                       : "border-white/10 text-neutral-400 hover:border-violet-400/60"
                   }`}
                 >
-                  {clock(stop.from).slice(0, 5)} · {minutes(stop.durationSec)}
+                  {formatTime(stop.from)} · {formatDuration(stop.durationSec)}
                 </button>
               ))}
             </div>

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 const NOT_TEXT = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file"]);
 
-function isTextField(node) {
+/** True for a field that takes typing: text inputs, textareas, selects, editable text. */
+export function isTextField(node) {
   if (!node) return false;
   if (node.isContentEditable || node.tagName === "TEXTAREA" || node.tagName === "SELECT") return true;
   return node.tagName === "INPUT" && !NOT_TEXT.has(String(node.type).toLowerCase());

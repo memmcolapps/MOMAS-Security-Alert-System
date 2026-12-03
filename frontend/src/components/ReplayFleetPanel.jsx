@@ -1,9 +1,9 @@
 import { ChevronDown, ChevronRight, Crosshair, Eye, EyeOff, History, MapPin, Navigation, RefreshCw, Search, WifiOff, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { itinerary, radioStateAt } from "../lib/fleet-replay";
-import { compassFor } from "../lib/radio-motion";
+import { compassPoint, formatDistance } from "../lib/geo";
 import { replayPosition } from "../lib/radio-replay";
-import { clock, duration } from "./ReplayTimeline";
+import { formatDuration, formatTime } from "../lib/format";
 import { Button } from "./ui";
 
 export const WINDOW_CHOICES = [
@@ -15,23 +15,21 @@ export const WINDOW_CHOICES = [
   ["custom", "Pick a time…"],
 ];
 
-const km = (m) => (m >= 10_000 ? `${Math.round(m / 1000)} km` : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`);
-
 function StateLine({ radio, time }) {
   const state = radioStateAt(radio, time);
   if (state.kind === "before") return <span className="text-neutral-500">Not reporting yet</span>;
   if (state.kind === "silent")
     return (
       <span className="inline-flex items-center gap-1 text-amber-300/90">
-        <WifiOff size={10} /> No signal for {duration(time - state.since)}
+        <WifiOff size={10} /> No signal for {formatDuration((time - state.since) / 1000)}
       </span>
     );
-  if (state.kind === "stopped") return <span className="text-neutral-400">Stopped · {duration(time - state.since)}</span>;
+  if (state.kind === "stopped") return <span className="text-neutral-400">Stopped · {formatDuration((time - state.since) / 1000)}</span>;
   const here = replayPosition(radio, time);
   return (
     <span className="inline-flex items-center gap-1 font-bold" style={{ color: radio.colour }}>
       <Navigation size={10} style={{ transform: `rotate(${Math.round(here?.bearing || 0)}deg)` }} />
-      Moving{here?.moving ? ` · ${Math.round(here.speedMs * 3.6)} km/h ${compassFor(here.bearing) || ""}` : ""}
+      Moving{here?.moving ? ` · ${Math.round(here.speedMs * 3.6)} km/h ${compassPoint(here.bearing, { points: 8 }) || ""}` : ""}
     </span>
   );
 }
@@ -73,20 +71,20 @@ function Itinerary({ radio, time, onTime, onPan }) {
               className={`flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[10.5px] hover:bg-white/5 ${current ? "bg-white/10" : ""}`}
             >
               <span className="w-[74px] shrink-0 font-mono tabular-nums text-neutral-500">
-                {clock(entry.from, false)}–{clock(entry.to, false)}
+                {formatTime(entry.from)}–{formatTime(entry.to)}
               </span>
               {entry.kind === "trip" ? (
                 <span className="font-bold" style={{ color: radio.colour }}>
-                  Moved {km(entry.distanceM)}
-                  <span className="font-normal text-neutral-500"> · {duration(entry.to - entry.from)}</span>
+                  Moved {formatDistance(entry.distanceM)}
+                  <span className="font-normal text-neutral-500"> · {formatDuration((entry.to - entry.from) / 1000)}</span>
                 </span>
               ) : entry.kind === "stop" ? (
                 <span className="inline-flex items-center gap-1 text-neutral-200">
-                  <MapPin size={10} className="text-neutral-500" /> Stop {stopNumber} · {duration(entry.to - entry.from)}
+                  <MapPin size={10} className="text-neutral-500" /> Stop {stopNumber} · {formatDuration((entry.to - entry.from) / 1000)}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-amber-300/90">
-                  <WifiOff size={10} /> No signal · {duration(entry.to - entry.from)}
+                  <WifiOff size={10} /> No signal · {formatDuration((entry.to - entry.from) / 1000)}
                 </span>
               )}
             </button>
@@ -225,11 +223,11 @@ export function ReplayFleetPanel({
       {fleet && !loading ? (
         <div className="grid grid-cols-3 gap-2 border-b border-white/10 px-3 py-2.5">
           <Stat label="Moved" value={`${fleet.movers.length} radio${fleet.movers.length === 1 ? "" : "s"}`} />
-          <Stat label="Ground covered" value={km(fleet.distanceM)} />
+          <Stat label="Ground covered" value={formatDistance(fleet.distanceM)} />
           <Stat label="Moving now" value={movingNow} />
           {busiest ? (
             <button onClick={() => onTime(busiest.from)} className="col-span-3 -mx-1 rounded px-1 py-0.5 text-left text-[10.5px] text-neutral-400 hover:bg-white/5">
-              Busiest hour <span className="font-bold text-neutral-100">{clock(busiest.from, false)}–{clock(busiest.to, false)}</span> · jump there
+              Busiest hour <span className="font-bold text-neutral-100">{formatTime(busiest.from)}–{formatTime(busiest.to)}</span> · jump there
             </button>
           ) : null}
         </div>
@@ -276,7 +274,7 @@ export function ReplayFleetPanel({
                     <div className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: radio.colour }} />
                       <span className="truncate text-[12px] font-bold text-neutral-100">{names(radio.uid)}</span>
-                      <span className="ml-auto shrink-0 font-bold tabular-nums text-neutral-200">{km(radio.distanceM)}</span>
+                      <span className="ml-auto shrink-0 font-bold tabular-nums text-neutral-200">{formatDistance(radio.distanceM)}</span>
                     </div>
                     {units(radio.uid) ? <div className="truncate pl-4 text-[10px] text-neutral-500">{units(radio.uid)}</div> : null}
                     <div className="pl-4 text-[10.5px]">
@@ -298,10 +296,10 @@ export function ReplayFleetPanel({
                 {focused ? (
                   <div className="border-t border-white/10 px-2 pb-2 pt-2">
                     <div className="grid grid-cols-4 gap-2 pl-1">
-                      <Stat label="Moving" value={duration(radio.movingSec * 1000)} />
+                      <Stat label="Moving" value={formatDuration((radio.movingSec * 1000) / 1000)} />
                       <Stat label="Top speed" value={`${Math.round(radio.topSpeedMs * 3.6)} km/h`} />
                       <Stat label="Stops" value={radio.stops.length} />
-                      <Stat label="Heard" value={`${clock(radio.from, false)}–${clock(radio.to, false)}`} />
+                      <Stat label="Heard" value={`${formatTime(radio.from)}–${formatTime(radio.to)}`} />
                     </div>
                     <div className="mt-2 flex gap-1.5 pl-1">
                       <button
@@ -348,7 +346,7 @@ export function ReplayFleetPanel({
                       <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-400" />
                       <span className="truncate text-neutral-300">{names(radio.uid)}</span>
                       <span className="ml-auto shrink-0 text-[10px] tabular-nums text-neutral-500">
-                        {clock(radio.firstAt, false)}–{clock(radio.lastAt, false)}
+                        {formatTime(radio.firstAt)}–{formatTime(radio.lastAt)}
                       </span>
                     </button>
                   </li>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCalls } from "../../lib/console-calls";
 import { useIsNarrow } from "../../lib/use-is-narrow";
+import { timeAgo } from "../../lib/format";
 import { Button } from "../ui";
 
 const STATUS_TEXT = { online: "Online", on_radio: "On radio", busy: "In a call" };
@@ -12,12 +13,6 @@ export function initials(name) {
   return (parts[0]?.[0] || "?").concat(parts.length > 1 ? parts[parts.length - 1][0] : "").toUpperCase();
 }
 
-function timeAgo(at) {
-  const minutes = Math.round((Date.now() - at) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  return `${Math.round(minutes / 60)} h ago`;
-}
 
 /** The header button: who is online, plus a badge for missed calls. */
 export function CallsButton() {
@@ -164,7 +159,7 @@ function PeopleList({ onDone, large = false }) {
                   <PhoneMissed size={14} className="shrink-0 text-ops-red" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate">Missed: {entry.peer?.name}</div>
-                    <div className="text-[10px] text-neutral-500">{timeAgo(entry.at)}</div>
+                    <div className="text-[10px] text-neutral-500">{timeAgo(entry.at, { seconds: false })}</div>
                   </div>
                   {live?.callable && live.status !== "busy" && calls.canStart ? (
                     <Button tone="green" size="sm" onClick={() => call(live)}>

@@ -11,33 +11,10 @@ import {
   getSystemHealth,
   saveOsintSource,
 } from "../lib/api";
+import { formatDateTime, timeAgo } from "../lib/format";
 import { Button, Card, Empty, Field, SectionLabel } from "../components/ui";
 
-function formatDate(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
-function relativeTime(value) {
-  if (!value) return "-";
-  const then = new Date(value).getTime();
-  if (!Number.isFinite(then)) return "-";
-  const diff = Date.now() - then;
-  const mins = Math.round(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return formatDate(value);
-}
 
 export function OsintRoute() {
   const queryClient = useQueryClient();
@@ -119,7 +96,7 @@ export function OsintRoute() {
             className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
               pipelineHealthy ? "border-ops-green/40 bg-ops-green/10 text-ops-green" : "border-orange-500/30 bg-orange-500/10 text-orange-300"
             }`}
-            title={lastScrapeAt ? `Last collection run ${relativeTime(lastScrapeAt)}` : "Collection health unavailable"}
+            title={lastScrapeAt ? `Last collection run ${(timeAgo(lastScrapeAt, { seconds: false }) ?? "—")}` : "Collection health unavailable"}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${pipelineHealthy ? "animate-pulse bg-ops-green" : "bg-orange-400"}`} />
             {healthQuery.isLoading ? "Checking" : pipelineHealthy ? "Healthy" : "Degraded"}
@@ -301,7 +278,7 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
         </Card>
         <Card inset title="Discovered from collected items">
           {discovered.length ? discovered.map((source) => (
-            <Row key={`${source.source_type}-${source.locator}`} title={source.name} meta={`${source.source_type} · ${source.item_count} item(s) · ${formatDate(source.last_seen)}`} badge="observed" />
+            <Row key={`${source.source_type}-${source.locator}`} title={source.name} meta={`${source.source_type} · ${source.item_count} item(s) · ${formatDateTime(source.last_seen)}`} badge="observed" />
           )) : <Empty className="rounded-lg border border-dashed border-white/10">No discovered sources yet.</Empty>}
         </Card>
       </div>
@@ -376,7 +353,7 @@ function AnalyticsPanel({ sources, trends, loading }) {
                     <td className="border-b border-white/5 p-2">{source.useful_rate || 0}%</td>
                     <td className="border-b border-white/5 p-2 font-bold text-ops-red">{source.reliability_index || 0}%</td>
                     <td className="border-b border-white/5 p-2">{source.alert_count || 0}</td>
-                    <td className="border-b border-white/5 p-2 text-neutral-500">{formatDate(source.last_seen)}</td>
+                    <td className="border-b border-white/5 p-2 text-neutral-500">{formatDateTime(source.last_seen)}</td>
                   </tr>
                 ))}
               </tbody>

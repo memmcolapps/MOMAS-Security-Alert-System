@@ -1,5 +1,6 @@
 import { FastForward, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { formatDate, formatDuration, formatTime } from "../lib/format";
 
 export const REPLAY_SPEEDS = [10, 30, 60, 120, 300, 600, 1200];
 
@@ -9,17 +10,6 @@ const TRAIL_MODES = [
   ["tail", "Last 10 min", "A short tail behind each radio"],
 ];
 
-export const clock = (ms, seconds = true) =>
-  new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) });
-
-const day = (ms) => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-
-export function duration(ms) {
-  const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
-}
 
 // Tick spacing that gives roughly six to ten labels across the window.
 function ticksFor(from, to) {
@@ -107,13 +97,13 @@ export function ReplayTimeline({
         </button>
 
         <div className="ml-1 leading-tight">
-          <div className="font-mono text-[18px] font-bold tabular-nums text-neutral-50">{clock(time)}</div>
-          <div className="text-[10px] text-neutral-500">{day(time)}</div>
+          <div className="font-mono text-[18px] font-bold tabular-nums text-neutral-50">{formatTime(time, { seconds: true })}</div>
+          <div className="text-[10px] text-neutral-500">{formatDate(time, { weekday: true, year: false })}</div>
         </div>
 
         {skipped ? (
           <span className="ml-2 inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-[10px] text-neutral-300">
-            <FastForward size={11} /> Skipped {duration(skipped)} with no movement
+            <FastForward size={11} /> Skipped {formatDuration(skipped / 1000)} with no movement
           </span>
         ) : null}
 
@@ -171,7 +161,7 @@ export function ReplayTimeline({
         aria-valuemin={from}
         aria-valuemax={to}
         aria-valuenow={Math.round(time)}
-        aria-valuetext={clock(time)}
+        aria-valuetext={formatTime(time, { seconds: true })}
         tabIndex={0}
       >
         {/* How many radios were on the move, slice by slice. */}
@@ -199,7 +189,7 @@ export function ReplayTimeline({
         <div className="absolute inset-x-0 bottom-0 h-3 text-[9px] text-neutral-500">
           {ticks.map((t) => (
             <span key={t} className="absolute -translate-x-1/2 tabular-nums" style={{ left: at(t) }}>
-              {clock(t, false)}
+              {formatTime(t)}
             </span>
           ))}
         </div>
@@ -211,7 +201,7 @@ export function ReplayTimeline({
             className="pointer-events-none absolute -top-7 -translate-x-1/2 whitespace-nowrap rounded bg-black/90 px-1.5 py-0.5 text-[10px] text-neutral-200 ring-1 ring-white/10"
             style={{ left: at(hover) }}
           >
-            {clock(hover, false)} · {hoverBin?.moving ? `${hoverBin.moving} moving` : "nobody moving"}
+            {formatTime(hover)} · {hoverBin?.moving ? `${hoverBin.moving} moving` : "nobody moving"}
           </div>
         ) : null}
       </div>

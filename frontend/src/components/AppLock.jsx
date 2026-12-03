@@ -1,8 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Delete, KeyRound, Lock, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { getMe, onSessionEvent, setAppPin, signOut, unlockApp } from "../lib/api";
+import { onSessionEvent, setAppPin, signOut, unlockApp } from "../lib/api";
 import { noteInputNow } from "../lib/device";
+import { useMe } from "../lib/use-me";
 import { PasswordInput } from "./PasswordInput";
 import { SectionLabel } from "./ui";
 
@@ -15,7 +16,7 @@ import { SectionLabel } from "./ui";
 // is covered at once, and locked when it comes back if it was away long enough.
 
 export function AppLock({ enabled }) {
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000, enabled });
+  const meQuery = useMe({ enabled });
   const user = meQuery.data?.user;
   const lockMinutes = user?.session_rules?.phone ? Number(user.session_rules.lock_minutes) || 0 : 0;
   const [locked, setLocked] = useState(false);

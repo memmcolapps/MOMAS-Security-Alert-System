@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, CheckCircle2, CircleSlash, ShieldCheck, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getPlatformStats, getServerStatus, pingServer } from "../lib/api";
+import { formatDate, formatDateTime, formatDuration, formatTime, timeAgo } from "../lib/format";
 import { Card, Empty, SectionLabel, SegmentedControl } from "../components/ui";
 
 const RANGES = [
@@ -48,7 +49,7 @@ export function StatsRoute() {
         <div className="flex items-center gap-3">
           {stats ? (
             <span className={`text-[10px] text-neutral-600 transition-opacity ${query.isFetching ? "opacity-50" : ""}`}>
-              Updated {new Date(stats.generated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              Updated {formatTime(stats.generated_at)}
             </span>
           ) : null}
           <SegmentedControl
@@ -95,7 +96,7 @@ function Body({ stats }) {
         />
         <Tile
           label="Typical time to answer"
-          value={duration(sos.answer_p50)}
+          value={formatDuration(sos.answer_p50, { precise: true })}
           hint={sos.total ? `${sos.answered} of ${sos.total} answered` : "No alarms in this period"}
         />
         <Tile
@@ -124,12 +125,12 @@ function Body({ stats }) {
         <Card inset title="From button press to console">
           <Facts
             rows={[
-              ["Typical delay", duration(sos.delay_p50)],
-              ["Slowest 1 in 20", duration(sos.delay_p95)],
-              ["Slowest", duration(sos.delay_max)],
+              ["Typical delay", formatDuration(sos.delay_p50, { precise: true })],
+              ["Slowest 1 in 20", formatDuration(sos.delay_p95, { precise: true })],
+              ["Slowest", formatDuration(sos.delay_max, { precise: true })],
               ["Answered", fraction(sos.answered, sos.total)],
               ["Closed", fraction(sos.resolved, sos.total)],
-              ["Slowest 1 in 20 to answer", duration(sos.answer_p95)],
+              ["Slowest 1 in 20 to answer", formatDuration(sos.answer_p95, { precise: true })],
               ["Arrived by fast link", viaText(sos.via_push, sos)],
               ["Arrived by backup check", viaText(sos.via_poll, sos)],
               ["Arrived with no console open", sos.consoles_known ? flagged(sos.nobody_watching) : "Not recorded yet"],
@@ -248,7 +249,7 @@ function Body({ stats }) {
                   <span className="font-bold text-neutral-300">{EVENT_LABELS[event.type] || event.type}</span>
                   <span className="min-w-0 truncate text-neutral-500">{event.email || event.path}</span>
                   <span className="ml-auto whitespace-nowrap text-neutral-600">
-                    <span className="font-mono">{event.ip || "unknown address"}</span> · {new Date(event.created_at).toLocaleString()}
+                    <span className="font-mono">{event.ip || "unknown address"}</span> · {formatDateTime(event.created_at)}
                   </span>
                 </div>
               ))}
@@ -260,7 +261,7 @@ function Body({ stats }) {
       <p className="mt-6 text-[10px] leading-relaxed text-neutral-600">
         Alarm history goes back to the first alarm stored.{" "}
         {countingSince
-          ? `Link uptime, request counts and security counts started on ${countingSince.toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}.`
+          ? `Link uptime, request counts and security counts started on ${formatDate(countingSince, { month: "long" })}.`
           : "Link uptime, request counts and security counts start when this version goes live."}
       </p>
     </>
@@ -362,7 +363,7 @@ function Servers() {
           <p className="mt-2 text-[10px] text-neutral-600">
             The server checks itself and the radio server every {data.every_seconds} s. Times and uptime cover the
             last 24 hours, or since it last restarted at{" "}
-            {new Date(data.since).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.
+            {formatDateTime(data.since, { year: false })}.
           </p>
         </>
       )}
@@ -374,7 +375,7 @@ function serverFacts(server) {
   const facts = server.facts || {};
   if (server.id === "contabo") {
     return [
-      ["EPAIL Intelligence running for", duration(facts.running_seconds)],
+      ["EPAIL Intelligence running for", formatDuration(facts.running_seconds, { precise: true })],
       ["Processor load", facts.cpu_load_pct === null || facts.cpu_load_pct === undefined ? "–" : `${facts.cpu_load_pct}%`],
       ["Memory in use", facts.memory_used_pct === null || facts.memory_used_pct === undefined ? "–" : `${facts.memory_used_pct}%`],
     ];
@@ -383,7 +384,7 @@ function serverFacts(server) {
     [
       "Last alarm check answered",
       facts.last_alarm_check_at
-        ? `${duration(Math.max(0, (Date.now() - new Date(facts.last_alarm_check_at).getTime()) / 1000))} ago`
+        ? timeAgo(facts.last_alarm_check_at)
         : "Not yet",
     ],
     ["Radio consoles in use", facts.bridge_seats ?? "–"],
@@ -706,7 +707,7 @@ function niceCeil(value) {
 function tickLabel(t, unit, long = false) {
   const [date, time] = t.split("T");
   const [year, month, day] = date.split("-").map(Number);
-  const monthName = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString([], { month: "short", timeZone: "UTC" });
+  const monthName = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
   if (unit === "hour") return long ? `${day} ${monthName}, ${time}` : time.slice(0, 2);
   return `${day} ${monthName}`;
 }
@@ -733,11 +734,3 @@ function viaText(value, sos) {
   return sos.via_push + sos.via_poll ? value : "Not recorded yet";
 }
 
-function duration(seconds) {
-  if (seconds === null || seconds === undefined) return "–";
-  if (seconds < 10) return `${seconds.toFixed(1)} s`;
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} min`;
-  return `${Math.round(seconds / 86_400)} days`;
-}

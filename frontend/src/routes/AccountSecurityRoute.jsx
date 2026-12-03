@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, ShieldAlert, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { DeviceRows, SessionRows, SmallButton } from "../components/security/DeviceLists";
-import { endMySession, getMe, getMySessions, reportDeviceLost, setAppPin, setPanicSecrets } from "../lib/api";
+import { endMySession, getMySessions, reportDeviceLost, setAppPin, setPanicSecrets } from "../lib/api";
+import { useMe } from "../lib/use-me";
 import { PasswordInput } from "../components/PasswordInput";
 import { Button, Card, Field, SkeletonRows, useConfirm } from "../components/ui";
 
@@ -11,7 +12,7 @@ import { Button, Card, Field, SkeletonRows, useConfirm } from "../components/ui"
 export function AccountSecurityRoute() {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const sessionsQuery = useQuery({ queryKey: ["my-sessions"], queryFn: getMySessions, refetchInterval: 30_000 });
   const user = meQuery.data?.user;
   const sessions = sessionsQuery.data?.sessions || [];

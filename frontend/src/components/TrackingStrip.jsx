@@ -1,6 +1,8 @@
 import { Crosshair, History, LocateFixed, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MOTION, compassFor, formatAge } from "../lib/radio-motion";
+import { formatDuration } from "../lib/format";
+import { compassPoint } from "../lib/geo";
+import { MOTION } from "../lib/radio-motion";
 import { Button } from "./ui";
 
 /**
@@ -46,12 +48,12 @@ export function TrackingStrip({ device, location, motion, paused, trailMinutes, 
       {moving ? (
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(motion.speedMs) ? `${Math.round(motion.speedMs * 3.6)} km/h` : "—"}
-          {compassFor(motion.bearing) ? ` · ${compassFor(motion.bearing)}` : ""}
+          {compassPoint(motion.bearing, { points: 8 }) ? ` · ${compassPoint(motion.bearing, { points: 8 })}` : ""}
           {motion.estimated ? <span className="text-amber-300"> · estimated, no new points</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">
-        fix {ageSec == null ? "—" : `${formatAge(ageSec)} ago`}
+        fix {ageSec == null ? "—" : `${formatDuration(ageSec)} ago`}
         {/* Playback runs a batch behind real time; saying so is what makes a
             smooth pin trustworthy. The faint dot ahead of it is the newest point. */}
         {motion?.behindSec ? ` · ~${motion.behindSec}s behind` : ""} · trail {trailMinutes} min

@@ -10,7 +10,8 @@
 // away from a still radio is only treated as movement once the point after it
 // agrees, and by the time the pin gets there, that next point has arrived.
 
-import { MOTION, bearingBetween, destinationPoint, distanceMetres } from "./radio-motion.js";
+import { MOTION } from "./radio-motion.js";
+import { bearingBetween, destinationPoint, distanceMetres } from "./geo.js";
 
 // When a moving radio or vehicle goes quiet (a dropped upload, a patch with no
 // coverage), its pin carries on at the speed and heading it had, instead of

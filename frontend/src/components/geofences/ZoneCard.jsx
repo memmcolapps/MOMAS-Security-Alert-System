@@ -1,7 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { LEVEL_STYLES } from "../../lib/alarm-levels";
-import { formatDistance, insideZone, metresBetween } from "../../lib/fence-placement";
+import { formatDistance } from "../../lib/geo";
+import { insideZone, metresBetween } from "../../lib/fence-placement";
 import { zoneColour } from "../../lib/zone-colours";
 import { TRIGGER_LABEL, TRIGGER_LOOK, cardsFromRules, savedKey, targetsSummary, zoneKind } from "./zone-model";
 

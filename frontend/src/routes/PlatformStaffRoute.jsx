@@ -15,6 +15,7 @@ import {
   savePlatformSecurity,
   updatePlatformStaffRole,
 } from "../lib/api";
+import { formatDateTime } from "../lib/format";
 import { Button, Field } from "../components/ui";
 
 // What each tier may do, in the words an owner would use to decide. The backend
@@ -307,7 +308,7 @@ export function PlatformStaffRoute() {
                   <span className="text-neutral-500">· {auditSubject(entry)}</span>
                 ) : null}
                 <span className="ml-auto text-neutral-600">
-                  {entry.actor_email || "removed account"} · {new Date(entry.created_at).toLocaleString()}
+                  {entry.actor_email || "removed account"} · {formatDateTime(entry.created_at)}
                 </span>
               </div>
             ))

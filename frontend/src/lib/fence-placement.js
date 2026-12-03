@@ -417,11 +417,6 @@ export function insetRing(ring, bufferM) {
   return fromLocal(offsetRing([...counterClockwise(local)].reverse(), Number(bufferM), "miter"), centre);
 }
 
-export function formatDistance(metres) {
-  if (!Number.isFinite(metres)) return "—";
-  return metres >= 1000 ? `${(metres / 1000).toFixed(metres >= 10_000 ? 0 : 1)} km` : `${Math.round(metres)} m`;
-}
-
 export function formatArea(squareMetres) {
   if (!Number.isFinite(squareMetres)) return "—";
   if (squareMetres >= 1_000_000) return `${(squareMetres / 1_000_000).toFixed(1)} km²`;

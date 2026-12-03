@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Crosshair, Radio, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { compassFor, formatAge } from "../lib/radio-motion";
+import { formatDuration } from "../lib/format";
+import { compassPoint } from "../lib/geo";
 
 // Counts-bar filters, in the order the bar shows them. "online" takes in the
 // moving and no-fix radios too: it means "the network can reach it".
@@ -29,12 +30,12 @@ function detail(info) {
   if (!info || info.status === "nopos") return "no position reported";
   if (info.status === "sos") return "SOS alarm";
   if (info.status === "offline") return "offline";
-  if (info.status === "nofix") return `no new fix · ${formatAge(info.ageSec)}`;
+  if (info.status === "nofix") return `no new fix · ${formatDuration(info.ageSec)}`;
   if (info.status === "moving") {
     const pace = `${Math.round((info.speedMs || 0) * 3.6)} km/h`;
-    return compassFor(info.bearing) ? `${pace} ${compassFor(info.bearing)}` : pace;
+    return compassPoint(info.bearing, { points: 8 }) ? `${pace} ${compassPoint(info.bearing, { points: 8 })}` : pace;
   }
-  return info.ageSec == null ? "not moving" : `not moving · ${formatAge(info.ageSec)}`;
+  return info.ageSec == null ? "not moving" : `not moving · ${formatDuration(info.ageSec)}`;
 }
 
 /**

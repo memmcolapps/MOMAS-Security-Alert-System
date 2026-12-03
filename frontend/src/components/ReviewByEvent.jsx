@@ -3,6 +3,7 @@ import { CheckCircle2, ExternalLink, Newspaper, RefreshCw, XCircle } from "lucid
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { approveReviewEvent, dismissReviewEvent, getReviewQueue } from "../lib/api";
 import { safeUrl } from "../lib/domain";
+import { formatDate, timeAgo } from "../lib/format";
 import { Button } from "./ui";
 
 // Reasons a reviewer gives most often, so approving rarely needs typing. The
@@ -23,12 +24,6 @@ const TYPE_LABELS = {
   displacement: "Displacement",
 };
 
-function age(iso) {
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
-  return `${Math.round(minutes / 1440)} d ago`;
-}
 
 function scoreTone(score) {
   return score >= 70 ? "text-ops-green" : score >= 55 ? "text-yellow-300" : "text-orange-300";
@@ -189,8 +184,8 @@ export function ReviewByEvent({ notify }) {
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-neutral-500">
                 <span className="font-bold text-neutral-300">{TYPE_LABELS[event.type] || event.type || "Incident"}</span>
                 <span>{[event.location, event.state].filter(Boolean).join(" · ") || "Place unknown"}</span>
-                {event.date ? <span>{new Date(event.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span> : null}
-                <span>last report {age(event.lastSeen)}</span>
+                {event.date ? <span>{formatDate(event.date, { year: false })}</span> : null}
+                <span>last report {timeAgo(event.lastSeen, { seconds: false })}</span>
                 <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-bold ${event.outlets >= 2 ? "bg-ops-green/15 text-ops-green" : "bg-white/5 text-neutral-400"}`}>
                   <Newspaper size={10} /> {event.outlets} outlet{event.outlets === 1 ? "" : "s"}
                 </span>

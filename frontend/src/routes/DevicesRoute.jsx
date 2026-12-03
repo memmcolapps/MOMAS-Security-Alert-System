@@ -5,7 +5,6 @@ import {
   allocateRadioToOrganization,
   deleteDevice,
   getLocations,
-  getMe,
   getOrgAdmin,
   getOrganization,
   listDevices,
@@ -20,6 +19,8 @@ import { FilterBar } from "../components/FilterBar";
 import { RadioConsole, radioChannelLabel } from "../components/RadioConsole";
 import { Toast, useToast } from "../components/Toast";
 import { deviceTypeLabel } from "../lib/domain";
+import { formatDate } from "../lib/format";
+import { useMe } from "../lib/use-me";
 import { Button, Field, Muted, SegmentedControl, useConfirm } from "../components/ui";
 
 const emptyForm = {
@@ -49,14 +50,6 @@ function defaultServiceEnd() {
   return date.toISOString().slice(0, 10);
 }
 
-function formatDate(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 
 export function DevicesRoute() {
@@ -89,7 +82,7 @@ export function DevicesRoute() {
     [locationsQuery.data?.data],
   );
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const isPlatformAdmin = isPlatformStaff(meQuery.data?.user);
   const orgRole = meQuery.data?.user?.active_membership?.role || meQuery.data?.user?.memberships?.[0]?.role;
   const canManageDevices = isPlatformOperator(meQuery.data?.user) || ["org_owner", "org_admin", "admin"].includes(orgRole);

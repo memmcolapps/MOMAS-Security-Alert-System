@@ -1,6 +1,6 @@
 import { Laptop, Smartphone } from "lucide-react";
-import { relativeAge } from "../org/shared";
 import { SmallButton } from "./DeviceLists";
+import { timeAgo } from "../../lib/format";
 
 // Devices waiting for an admin, newest first. Approving lets the person sign
 // in on it; blocking stops it for good.
@@ -19,7 +19,7 @@ export function PendingDevices({ devices, onDecide, busy }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[12px] text-neutral-100">{device.user_name || device.user_email} · {device.label}</p>
-              <p className="text-[11px] text-neutral-500">{device.user_email} · asked {relativeAge(device.last_seen_at) || "just now"}</p>
+              <p className="text-[11px] text-neutral-500">{device.user_email} · asked {timeAgo(device.last_seen_at) || "just now"}</p>
             </div>
             <div className="flex gap-1.5">
               <SmallButton primary disabled={busy} onClick={() => onDecide(device, "approve")}>Approve</SmallButton>

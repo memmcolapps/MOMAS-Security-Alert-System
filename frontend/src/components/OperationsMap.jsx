@@ -5,8 +5,10 @@ import "leaflet.heat";
 import "leaflet.markercluster";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IMAGERY_LABEL_TILES, IMAGERY_ROAD_TILES, LABELLED_BASEMAPS, VECTOR_STYLES, satelliteLayer, vectorBasemapLayer } from "../lib/basemaps";
-import { deviceTypeGlyph, escapeHtml, safeUrl, severityColors, severityLabels, typeIcons } from "../lib/domain";
-import { MOTION, distanceMetres, fixAgeSec, fixFromLocation, formatAge, trailSegments } from "../lib/radio-motion";
+import { deviceTypeGlyph, escapeHtml, safeUrl, severityColors, severityLabels } from "../lib/domain";
+import { MOTION, fixAgeSec, fixFromLocation, trailSegments } from "../lib/radio-motion";
+import { formatDateTime, formatDuration, formatTime } from "../lib/format";
+import { distanceMetres } from "../lib/geo";
 import { followTrack, newestPoint } from "../lib/radio-playback";
 import { replayPosition } from "../lib/radio-replay";
 
@@ -61,7 +63,7 @@ export function devicePopup(device, registry) {
       <div style="font-size:11px;color:#ccc"><strong>Company:</strong> ${escapeHtml(row.company || "—")}</div>
       <div style="font-size:11px;color:#ccc"><strong>Operator:</strong> ${escapeHtml(row.operator || "—")}</div>
       <div style="font-size:11px;color:#ccc"><strong>Status:</strong> ${device.processStatus === 1 ? "SOS alarm" : "Reporting"}</div>
-      <div style="font-size:11px;color:#888"><strong>Updated:</strong> ${device.GpsTime ? new Date(device.GpsTime).toLocaleString() : "—"}</div>
+      <div style="font-size:11px;color:#888"><strong>Updated:</strong> ${formatDateTime(device.GpsTime, { seconds: true })}</div>
     </div>
   `;
 }
@@ -80,7 +82,7 @@ export function sosPopup(alert) {
         : `<div style="font-size:11px;color:#ccc"><strong>Device:</strong> ${escapeHtml(alert.asset_name || alert.dev_name || alert.device_name || `Device ${alert.device_id}`)}</div>
       <div style="font-size:11px;color:#ccc"><strong>UID:</strong> ${escapeHtml(alert.device_id || "—")}</div>
       ${isGeofence ? `<div style="font-size:11px;color:#ccc"><strong>Zone:</strong> ${escapeHtml(alert.geofence_name || "—")}</div>` : ""}`}
-      <div style="font-size:11px;color:#ccc"><strong>When:</strong> ${escapeHtml(alert.triggered_at ? new Date(alert.triggered_at).toLocaleString() : "—")}</div>
+      <div style="font-size:11px;color:#ccc"><strong>When:</strong> ${escapeHtml(formatDateTime(alert.triggered_at, { seconds: true }))}</div>
       <div style="font-size:11px;color:#ccc"><strong>Location:</strong> ${
         Number.isFinite(Number(alert.map_lat)) && Number.isFinite(Number(alert.map_lon))
           ? `${Number(alert.map_lat).toFixed(5)}, ${Number(alert.map_lon).toFixed(5)}`
@@ -209,9 +211,9 @@ export function radioIcon({ label, glyph, status, bearing, tracked, ageSec, ring
   const guessed = estimated && status === "moving";
   const age =
     status === "nofix"
-      ? ` · ${escapeHtml(formatAge(ageSec))}`
+      ? ` · ${escapeHtml(formatDuration(ageSec))}`
       : sos && ageSec >= SOS_STALE_LABEL_SEC
-        ? ` · fix ${escapeHtml(formatAge(ageSec))} ago`
+        ? ` · fix ${escapeHtml(formatDuration(ageSec))} ago`
         : "";
   return L.divIcon({
     className: "",
@@ -744,13 +746,13 @@ export function OperationsMap({
             : "online";
     const bearing = entry.motion?.bearing;
     const estimated = Boolean(entry.motion?.estimated);
-    const iconKey = [entry.label, entry.glyph, status, status === "moving" ? Math.round(bearing / 5) : "", tracked, estimated, status === "nofix" || (status === "sos" && ageSec >= SOS_STALE_LABEL_SEC) ? formatAge(ageSec) : ""].join("|");
+    const iconKey = [entry.label, entry.glyph, status, status === "moving" ? Math.round(bearing / 5) : "", tracked, estimated, status === "nofix" || (status === "sos" && ageSec >= SOS_STALE_LABEL_SEC) ? formatDuration(ageSec) : ""].join("|");
     if (iconKey !== entry.iconKey) {
       entry.marker.setIcon(radioIcon({ label: entry.label, glyph: entry.glyph, status, bearing, tracked, ageSec, estimated }));
       entry.marker.setZIndexOffset(status === "sos" ? 1000 : tracked ? 900 : status === "moving" ? 500 : status === "offline" ? -500 : 0);
       entry.iconKey = iconKey;
     }
-    const tooltip = `${escapeHtml(entry.label)}${status === "offline" ? " · offline" : ""}${status === "nofix" ? ` · no new fix for ${escapeHtml(formatAge(ageSec))}` : ""}${status === "sos" ? ` · SOS · last fix ${escapeHtml(formatAge(ageSec))} ago` : ""}`;
+    const tooltip = `${escapeHtml(entry.label)}${status === "offline" ? " · offline" : ""}${status === "nofix" ? ` · no new fix for ${escapeHtml(formatDuration(ageSec))}` : ""}${status === "sos" ? ` · SOS · last fix ${escapeHtml(formatDuration(ageSec))} ago` : ""}`;
     if (tooltip !== entry.tooltip) {
       if (entry.marker.getTooltip()) entry.marker.setTooltipContent(tooltip);
       else entry.marker.bindTooltip(tooltip, { direction: "top", offset: [0, -10], opacity: 0.95 });
@@ -1013,7 +1015,6 @@ export function OperationsMap({
     }
     pieces.push(piece);
     L.polyline(pieces, { color: "#a78bfa", weight: 3, opacity: 0.35, dashArray: "4 6", interactive: false }).addTo(replayLayer);
-    const time = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     for (const stop of replay.stops) {
       L.circleMarker([stop.lat, stop.lon], {
         radius: Math.min(16, 6 + stop.durationSec / 300),
@@ -1022,7 +1023,7 @@ export function OperationsMap({
         fillColor: "#7c3aed",
         fillOpacity: 0.25,
       })
-        .bindTooltip(`Stopped ${Math.round(stop.durationSec / 60)} min · ${time(stop.from)}–${time(stop.to)}`, { direction: "top" })
+        .bindTooltip(`Stopped ${formatDuration(stop.durationSec)} · ${formatTime(stop.from)}–${formatTime(stop.to)}`, { direction: "top" })
         .addTo(replayLayer);
     }
     replayRef.current.progress = L.polyline([], { color: "#c4b5fd", weight: 4, opacity: 0.95, interactive: false }).addTo(replayLayer);
@@ -1066,7 +1067,6 @@ export function OperationsMap({
     if (!coverage?.cells?.length) return;
     const now = Date.now();
     const span = coverage.hours * 3600_000;
-    const time = (ms) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     for (const cell of coverage.cells) {
       const recency = 1 - Math.min(1, (now - cell.lastAt) / span);
       L.rectangle(
@@ -1081,7 +1081,7 @@ export function OperationsMap({
           fillOpacity: 0.12 + 0.4 * recency,
         },
       )
-        .bindTooltip(`Last visit ${time(cell.lastAt)} · ${cell.radios} radio${cell.radios === 1 ? "" : "s"}`, { sticky: true })
+        .bindTooltip(`Last visit ${formatTime(cell.lastAt)} · ${cell.radios} radio${cell.radios === 1 ? "" : "s"}`, { sticky: true })
         .addTo(coverageLayer);
     }
   }, [coverage]);
@@ -1120,7 +1120,7 @@ export function OperationsMap({
         }
         if (origin) {
           L.circleMarker(origin, { radius: 7, color: "#ff4444", weight: 2.5, fillColor: "#ff4444", fillOpacity: 0.2 })
-            .bindTooltip(`SOS pressed here · ${escapeHtml(new Date(alert.triggered_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}`, {
+            .bindTooltip(`SOS pressed here · ${escapeHtml(formatTime(alert.triggered_at))}`, {
               direction: "top",
               offset: [0, -6],
             })

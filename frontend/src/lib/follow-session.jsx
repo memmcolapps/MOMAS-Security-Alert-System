@@ -1,45 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getLocations } from "./api";
+import { bearingBetween, distanceMetres } from "./geo";
 
 const FollowContext = createContext(null);
-
-const EARTH_RADIUS_M = 6371000;
-const toRad = (value) => (value * Math.PI) / 180;
-const toDeg = (value) => (value * 180) / Math.PI;
-
-export function haversineMetres(lat1, lon1, lat2, lon2) {
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
-}
-
-// Initial great-circle bearing. Over the distances involved here the difference
-// from the final bearing is immaterial, and this is the number you steer by.
-export function bearingDegrees(lat1, lon1, lat2, lon2) {
-  const dLon = toRad(lon2 - lon1);
-  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-  const x =
-    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-
-const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-
-export function compassPoint(bearing) {
-  return COMPASS[Math.round(bearing / 22.5) % 16];
-}
-
-export function formatDistance(metres) {
-  if (!Number.isFinite(metres)) return "—";
-  if (metres < 1000) return `${Math.round(metres)} m`;
-  if (metres < 10000) return `${(metres / 1000).toFixed(1)} km`;
-  return `${Math.round(metres / 1000)} km`;
-}
 
 /**
  * Hands the destination to whatever navigation app the device has. Origin is
@@ -258,9 +222,9 @@ export function FollowProvider({ children }) {
 
   const value = useMemo(() => {
     const distance_m =
-      target && position ? haversineMetres(position.lat, position.lon, target.lat, target.lon) : null;
+      target && position ? distanceMetres(position, target) : null;
     const bearing =
-      target && position ? bearingDegrees(position.lat, position.lon, target.lat, target.lon) : null;
+      target && position ? bearingBetween(position, target) : null;
     return {
       target,
       position,

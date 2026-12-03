@@ -2,8 +2,8 @@
 // long, and how far it went. Built on the same noise rules as live playback,
 // so a replay and the live map never disagree about whether a radio moved.
 
-import { distanceMetres } from "./radio-motion.js";
 import { buildPath, sampleTrack } from "./radio-playback.js";
+import { distanceMetres } from "./geo.js";
 
 export const STOPS = {
   // Everything within this of where the stop began counts as the same stop:

@@ -1,9 +1,10 @@
 import { Map as MapIcon, Mic, MicOff, Phone, PhoneIncoming, PhoneOff, Signal, SignalLow, SignalMedium, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { formatDuration } from "../../lib/call-logic";
+import { formatStopwatch } from "../../lib/format";
 import { useCalls } from "../../lib/console-calls";
 import { initials } from "./CallsMenu";
 import { useIsNarrow } from "../../lib/use-is-narrow";
+import { isTextField } from "../../lib/use-typing";
 
 const QUALITY = {
   good: { label: "Good", Icon: Signal, tone: "text-ops-green" },
@@ -26,7 +27,7 @@ function statusLine(call, elapsed) {
   if (call.phase === "connecting") return "Connecting…";
   if (call.peerAway) return "Their connection dropped. Waiting for them…";
   if (call.reconnecting) return "Reconnecting…";
-  return formatDuration(elapsed);
+  return formatStopwatch(elapsed);
 }
 
 function QualityBadge({ quality, compact = false }) {
@@ -41,10 +42,12 @@ function QualityBadge({ quality, compact = false }) {
   );
 }
 
-/** Typing in a field must never answer or mute a call. */
+/**
+ * Typing in a field must never answer or mute a call. Stricter than the
+ * shared check: any focused input counts, so Enter on a form never answers.
+ */
 function typingInField(event) {
-  const target = event.target;
-  return target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName);
+  return isTextField(event.target) || event.target?.tagName === "INPUT";
 }
 
 /**

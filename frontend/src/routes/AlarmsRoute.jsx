@@ -25,7 +25,6 @@ import { AlarmMiniMap } from "../components/AlarmMiniMap";
 import { useFollow } from "../lib/follow-session";
 import {
   getAlarm,
-  getMe,
   listAlarms,
   listRadioRecordings,
   radioRecordingAudioUrl,
@@ -36,6 +35,8 @@ import {
 } from "../lib/api";
 import { geofenceDistance, geofenceTitle, isGeofenceAlarm, isPersonAlarm, LEVEL_STYLES, levelOf, personAlarmAdvice } from "../lib/alarm-levels";
 import { isPlatformStaff } from "../lib/platform-roles";
+import { formatDateTime, formatDuration } from "../lib/format";
+import { useMe } from "../lib/use-me";
 import { Button } from "../components/ui";
 
 const FILTERS = [
@@ -166,16 +167,6 @@ function radioSync(alert) {
   return null;
 }
 
-function formatDateTime(value) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function dateOnly(value) {
   if (!value) return "";
@@ -191,15 +182,10 @@ function recordingDuration(milliseconds) {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+// How long an alarm has been open, or was open for.
 function elapsed(value, until = null, now = Date.now()) {
   if (!value) return "—";
-  const milliseconds = Math.max(0, new Date(until || now).getTime() - new Date(value).getTime());
-  const minutes = Math.floor(milliseconds / 60000);
-  if (minutes < 1) return "< 1 min";
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ${minutes % 60}m`;
-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  return formatDuration((new Date(until || now).getTime() - new Date(value).getTime()) / 1000);
 }
 
 /** An alarm nobody has closed gets louder the longer it sits. */
@@ -286,7 +272,7 @@ export function AlarmsRoute() {
   });
   // Operators get the consequence; administrators also get the raw upstream
   // code, because someone has to be able to diagnose the integration.
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const isPlatformAdmin = isPlatformStaff(meQuery.data?.user);
 
   const alerts = useMemo(() => alarmsQuery.data?.alerts || [], [alarmsQuery.data?.alerts]);

@@ -107,17 +107,6 @@ export function rangeForMode(mode, today = todayISO()) {
   return [today, today];
 }
 
-export function relativeDate(value) {
-  if (!value) return "";
-  const diff = Math.floor((Date.now() - new Date(value)) / 86400000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  if (diff < 7) return `${diff}d ago`;
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
-}
 
 export function deviceTypeLabel(type) {
   return (

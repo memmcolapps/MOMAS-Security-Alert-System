@@ -1,10 +1,11 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Activity, Building2, ChevronDown, FileSearch, History, KeyRound, LogOut, Map, MapPinned, Menu, Plane, Radio, ShieldAlert, ShieldCheck, Siren, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { getActiveOrganizationId, getMe, getPlatformStats, getServerStatus, setActiveOrganizationId, signOut } from "../lib/api";
+import { getActiveOrganizationId, getPlatformStats, getServerStatus, setActiveOrganizationId, signOut } from "../lib/api";
 import { PLATFORM_ROLE_LABELS, isPlatformOwner, isPlatformStaff } from "../lib/platform-roles";
 import { MODULES, hasRadioNetwork, moduleSet } from "../lib/modules";
+import { useMe } from "../lib/use-me";
 import { ListenControl } from "./LiveRadioBar";
 import { CallsButton } from "./calls/CallsMenu";
 import { LocationStatus } from "./LocationStatus";
@@ -15,7 +16,7 @@ export function AppHeader() {
   const router = useRouterState();
   const path = router.location.pathname;
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const user = meQuery.data?.user;
   const isAdmin = isPlatformStaff(user);
   const isOwner = isPlatformOwner(user);

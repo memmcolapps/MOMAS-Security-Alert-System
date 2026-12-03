@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import {
   Link,
@@ -23,13 +23,14 @@ import { FollowProvider } from "./lib/follow-session";
 import { LiveRadioProvider } from "./lib/live-radio-session";
 import { CallsProvider } from "./lib/console-calls";
 import { CallOverlays, CallStrip } from "./components/calls/CallOverlays";
-import { getActiveOrganizationId, getAuthToken, getMe, keepSessionFresh } from "./lib/api";
+import { getActiveOrganizationId, getAuthToken, keepSessionFresh } from "./lib/api";
 import { noteRestoredAt } from "./lib/connection";
 import { clearOfflineCache, persistQueryCache, restoreQueryCache } from "./lib/offline-cache";
 import { isPhone, trackInput } from "./lib/device";
 import { MODULES, hasRadioNetwork, moduleSet } from "./lib/modules";
 import { PLATFORM_RANK, platformRank } from "./lib/platform-roles";
 import { registerServiceWorker } from "./lib/service-worker";
+import { ME_QUERY, useMe } from "./lib/use-me";
 import "./styles.css";
 
 // Each screen is its own chunk, fetched on first visit (or on hover, through
@@ -57,7 +58,7 @@ const currentSession = () => ({ token: getAuthToken(), organizationId: getActive
 
 function RootLayout() {
   const router = useRouterState();
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const showHeader = !["/login", "/change-password"].includes(router.location.pathname);
   // Read on every render (each navigation re-renders this), so signing in again
   // or switching organization reconnects calls under the new identity.
@@ -151,17 +152,13 @@ async function requireSession() {
   // page sees the cleared must_change_password flag.
   const cached = queryClient.getQueryData(["me"]);
   if (cached && !queryClient.getQueryState(["me"])?.isInvalidated) {
-    queryClient.fetchQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 }).catch((error) => {
+    queryClient.fetchQuery(ME_QUERY).catch((error) => {
       if (error?.status === 401) router.navigate({ to: "/login" });
     });
     return cached;
   }
   try {
-    return await queryClient.fetchQuery({
-      queryKey: ["me"],
-      queryFn: getMe,
-      staleTime: 60_000,
-    });
+    return await queryClient.fetchQuery(ME_QUERY);
   } catch {
     throw redirect({ to: "/login" });
   }

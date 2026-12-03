@@ -8,8 +8,9 @@ import {
   listOrganizations,
   setOrgChannelDevice,
 } from "../../lib/api";
+import { plural, timeAgo } from "../../lib/format";
 import { RadioConsole } from "../RadioConsole";
-import { plural, relativeAge, unitOptionLabel } from "./shared";
+import { unitOptionLabel } from "./shared";
 import { Empty, FilterChips, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
 
 const LOW_BATTERY = 20;
@@ -98,7 +99,7 @@ export function RadiosTab({ ctx, devices, channels, units, loading }) {
             <span className="truncate text-[11px] text-neutral-400">{device.unit_name || <span className="text-neutral-600">No unit</span>}</span>
             <Battery level={device.battery_level} />
             <span className="text-[11px] text-neutral-500">
-              {device.pocstars_online ? "Online now" : relativeAge(device.pocstars_last_seen_at) || "Never"}
+              {device.pocstars_online ? "Online now" : timeAgo(device.pocstars_last_seen_at) || "Never"}
             </span>
           </button>
         ))}

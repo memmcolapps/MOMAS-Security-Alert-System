@@ -1,6 +1,6 @@
 import { Laptop, MapPin, Smartphone } from "lucide-react";
-import { formatDateTime, relativeAge } from "../org/shared";
 import { Button } from "../ui";
+import { formatDateTime, timeAgo } from "../../lib/format";
 
 // The sign-ins and devices of one person, shared by their own Security page
 // and the panel an admin opens from People. Actions are passed in, so each
@@ -74,7 +74,7 @@ export function SessionRows({ sessions, actions, showPanic = false }) {
               {session.locked_at ? <span className="rounded-full bg-white/[0.06] px-1.5 text-[10px] text-neutral-400">Locked</span> : null}
             </p>
             <p className="flex flex-wrap gap-x-2 text-[11px] text-neutral-500">
-              <span>Used {relativeAge(session.last_active_at) || "—"}</span>
+              <span>Used {timeAgo(session.last_active_at) || "—"}</span>
               <span>Signed in {formatDateTime(session.created_at)}</span>
               <Place lat={session.lat} lon={session.lon} />
             </p>
@@ -102,7 +102,7 @@ export function DeviceRows({ devices, actions }) {
                 <span className={`rounded-full border px-1.5 text-[10px] ${status.className}`}>{status.label}</span>
               </p>
               <p className="text-[11px] text-neutral-500">
-                First seen {formatDateTime(device.first_seen_at)} · last {relativeAge(device.last_seen_at) || "—"}
+                First seen {formatDateTime(device.first_seen_at)} · last {timeAgo(device.last_seen_at) || "—"}
               </p>
             </div>
             {actions ? <div className="flex gap-1.5">{actions(device)}</div> : null}

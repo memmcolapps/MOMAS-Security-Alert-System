@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { callQuality, endNotice, failNotice, formatDuration } from "./call-logic.js";
+import { callQuality, endNotice, failNotice } from "./call-logic.js";
 
 test("signal bars follow loss and delay since the last check", () => {
   const start = { packetsReceived: 1000, packetsLost: 0, roundTripTime: 0.1 };
@@ -24,8 +24,3 @@ test("notices name what happened, and stay quiet when another tab answered", () 
   assert.equal(failNotice("busy", "Grace"), "Grace is in another call");
 });
 
-test("call timer", () => {
-  assert.equal(formatDuration(5), "0:05");
-  assert.equal(formatDuration(125), "2:05");
-  assert.equal(formatDuration(3725), "1:02:05");
-});

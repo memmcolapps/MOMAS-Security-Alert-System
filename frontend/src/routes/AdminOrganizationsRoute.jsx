@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   allocateRadioToOrganization,
   createOrganization,
-  getMe,
   getRadioNetwork,
   listOrganizations,
   runPocstarsPlatformSync,
@@ -13,6 +12,7 @@ import {
 import { NIGERIAN_STATES } from "../lib/domain";
 import { MODULES, MODULE_OPTIONS } from "../lib/modules";
 import { isPlatformOperator } from "../lib/platform-roles";
+import { useMe } from "../lib/use-me";
 import { Button, Field, SectionLabel } from "../components/ui";
 
 // The platform home: every organization, how its radios are doing, and what
@@ -84,7 +84,7 @@ function shapeHome(organizations, network) {
 
 export function AdminOrganizationsRoute() {
   const queryClient = useQueryClient();
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const canWrite = isPlatformOperator(meQuery.data?.user);
   const [creating, setCreating] = useState(false);
   const [orgForm, setOrgForm] = useState(emptyOrg);

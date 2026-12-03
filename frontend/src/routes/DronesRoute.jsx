@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plane, Plus, Save, Trash2, Wifi, WifiOff, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FilterBar } from "../components/FilterBar";
 import { Toast, useToast } from "../components/Toast";
 import {
@@ -8,12 +8,13 @@ import {
   dronePollInterval,
   getDronePositions,
   getDroneRegistry,
-  getMe,
   getOrgAdmin,
   listOrganizations,
   saveDrone,
 } from "../lib/api";
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
+import { formatDate } from "../lib/format";
+import { useMe } from "../lib/use-me";
 import { Button, Field, Muted, useConfirm } from "../components/ui";
 
 const emptyForm = {
@@ -28,14 +29,6 @@ const emptyForm = {
   notes: "",
 };
 
-function formatDate(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function DronesRoute() {
   const confirm = useConfirm();
@@ -60,7 +53,7 @@ export function DronesRoute() {
     refetchInterval: dronePollInterval,
   });
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const isPlatformAdmin = isPlatformStaff(meQuery.data?.user);
   const orgRole = meQuery.data?.user?.active_membership?.role || meQuery.data?.user?.memberships?.[0]?.role;
   const canManageDrones = isPlatformOperator(meQuery.data?.user) || ["org_owner", "org_admin", "admin"].includes(orgRole);

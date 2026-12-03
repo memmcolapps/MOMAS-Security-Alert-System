@@ -3,9 +3,11 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { ArrowLeft, MapPinned, Minus, MousePointerClick, Plus, Save, Search, Spline, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LEVEL_STYLES } from "../lib/alarm-levels";
-import { deleteGeofence, getDronePositions, getGeofenceTargets, getLocations, getMe, listGeofences, listOrganizations, previewGeofence, saveGeofence } from "../lib/api";
-import { circleAroundAssets, formatDistance, grownRing, polygonSelfIntersects, simplifyRing } from "../lib/fence-placement";
+import { deleteGeofence, getDronePositions, getGeofenceTargets, getLocations, listGeofences, listOrganizations, previewGeofence, saveGeofence } from "../lib/api";
+import { formatDistance } from "../lib/geo";
+import { circleAroundAssets, grownRing, polygonSelfIntersects, simplifyRing } from "../lib/fence-placement";
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
+import { useMe } from "../lib/use-me";
 import { AROUND_MARGIN_M, EMPTY_ZONE, LEVEL_RANK, MAX_STEP_M, expandRule, hasTarget, isPlaced, newRule, toForm, useSettled, useTargetIndex, zonePayload } from "../components/geofences/zone-model";
 import { ZoneMap } from "../components/geofences/ZoneMap";
 import { DEFAULT_RADIUS, MARGINS, MAX_RADIUS_M, PlaceSearch, SIZES, WherePicker } from "../components/geofences/WherePicker";
@@ -33,7 +35,7 @@ export function GeofencesRoute() {
   const [filter, setFilter] = useState("");
   const fittedRef = useRef(false);
 
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const user = meQuery.data?.user;
   const isAdmin = isPlatformStaff(user);
   const membership = user?.active_membership || user?.memberships?.[0];

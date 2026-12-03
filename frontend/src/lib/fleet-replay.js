@@ -3,7 +3,8 @@
 // cleaned by the same rules as a single-radio replay (radio-replay.js), so the
 // Replay tab and the map never disagree about whether a radio moved.
 
-import { MOTION, distanceMetres } from "./radio-motion.js";
+import { MOTION } from "./radio-motion.js";
+import { distanceMetres } from "./geo.js";
 import { buildReplay } from "./radio-replay.js";
 
 // A radio "moved" when its cleaned route covers at least this much ground.

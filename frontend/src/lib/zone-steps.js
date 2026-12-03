@@ -5,7 +5,8 @@
 
 import L from "leaflet";
 import { LEVEL_STYLES, LEVELS } from "./alarm-levels";
-import { formatDistance, offsetRings } from "./fence-placement";
+import { formatDistance } from "./geo";
+import { offsetRings } from "./fence-placement";
 
 /**
  * The distinct steps in a zone's stored rules. Many radios share a step, so

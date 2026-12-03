@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, CreditCard, Pencil, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { getMe, getOrganizationLicences, rechargeOrganizationLicences, setOrganizationYearCards } from "../../lib/api";
+import { getOrganizationLicences, rechargeOrganizationLicences, setOrganizationYearCards } from "../../lib/api";
 import { isPlatformOperator, isPlatformOwner } from "../../lib/platform-roles";
-import { formatDateTime, plural } from "./shared";
+import { formatDate, formatDateTime, plural } from "../../lib/format";
+import { useMe } from "../../lib/use-me";
 import { Button, Empty, FilterChips, List, SectionLabel, SkeletonRows } from "../ui";
 
 const DAY = 86_400_000;
@@ -40,10 +41,6 @@ function status(account) {
   return { key: "active", label: "Active", tone: "text-neutral-400 border-white/10 bg-white/[0.03]" };
 }
 
-function formatDay(value) {
-  if (!value) return "No date";
-  return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
 
 // The organization's annual cards: how many it has left, when each radio and
 // dispatcher runs out, and recharging them. One card is one year on one
@@ -51,7 +48,7 @@ function formatDay(value) {
 export function LicencesTab({ orgId }) {
   const queryClient = useQueryClient();
   const key = useMemo(() => ["org-licences", orgId], [orgId]);
-  const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
+  const meQuery = useMe();
   const canRecharge = isPlatformOperator(meQuery.data?.user);
   const canOwn = isPlatformOwner(meQuery.data?.user);
   const licencesQuery = useQuery({ queryKey: key, queryFn: () => getOrganizationLicences(orgId), staleTime: 30_000 });
@@ -227,7 +224,7 @@ export function LicencesTab({ orgId }) {
                   {account.kind === "dispatcher" ? "Dispatcher" : "Radio"} · {account.account}
                 </span>
               </span>
-              <span className="hidden w-32 shrink-0 text-right text-[11px] text-neutral-400 sm:block">{formatDay(account.serviceEndsAt)}</span>
+              <span className="hidden w-32 shrink-0 text-right text-[11px] text-neutral-400 sm:block">{formatDate(account.serviceEndsAt, { empty: "No date" })}</span>
               <span className={`w-28 shrink-0 rounded-full border px-2 py-0.5 text-center text-[10px] font-bold ${state.tone}`}>{state.label}</span>
             </label>
           );

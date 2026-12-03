@@ -3,6 +3,7 @@ import { getAuthToken } from "./api";
 import { BrowserRadioAudio, liveRadioUrl } from "./live-radio";
 import { buzz, chirp, unlockChirps } from "./radio-chirps";
 import { MAX_TALK_MS, createTalkControl } from "./talk-control";
+import { isTextField } from "./use-typing";
 
 // One live-radio session for the whole app. The listen bar monitors a division
 // through it and the radio console places private calls through it, so audio
@@ -41,14 +42,6 @@ export function reconnectDelay(attempt, random = Math.random) {
 // means someone else is using it now; reconnecting would evict them in turn.
 function isKickout(message) {
   return message.code === "pocstars_kicked" || /used somewhere else/i.test(message.message || "");
-}
-
-// Space talks from anywhere on the page while a radio is live, except while
-// typing. USB foot pedals and desk talk buttons that send Space work the same.
-function typingInField(target) {
-  if (!target) return false;
-  if (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
-  return target.tagName === "INPUT" && !["checkbox", "radio", "range", "button", "submit"].includes(String(target.type).toLowerCase());
 }
 
 export function LiveRadioProvider({ children, mayTalk = true }) {
@@ -486,7 +479,7 @@ export function LiveRadioProvider({ children, mayTalk = true }) {
   useEffect(() => {
     const onDown = (event) => {
       if (event.code !== "Space" || event.repeat || event.defaultPrevented) return;
-      if (event.metaKey || event.ctrlKey || event.altKey || typingInField(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isTextField(event.target)) return;
       if (!canTalkRef.current) return;
       event.preventDefault();
       pressTalk("start");

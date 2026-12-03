@@ -1,6 +1,6 @@
 // The shared rules for radio movement - which fixes count as movement, which
-// are GPS noise, and when a gap is a jump - plus the geometry and formatting
-// helpers both the map and the playback (radio-playback.js) use.
+// are GPS noise, and when a gap is a jump - that both the map and the playback
+// (radio-playback.js) use. Distance and bearing maths is in geo.js.
 //
 // The vendor gives us a position and a time, nothing about how good the fix
 // is. Indoors that matters: a handset on a desk drifts tens of metres, and one
@@ -8,6 +8,8 @@
 // silence. So movement has to be earned (the next point has to agree), small
 // drift is ignored, and a gap or an impossible speed is a jump, never an
 // animated path drawn through walls.
+
+import { distanceMetres } from "./geo.js";
 
 export const MOTION = {
   // Drift below this, from where the pin stands, is treated as GPS noise.
@@ -26,34 +28,6 @@ export const MOTION = {
   staleSec: 180,
 };
 
-const EARTH_RADIUS_M = 6371000;
-const toRad = (value) => (value * Math.PI) / 180;
-const toDeg = (value) => (value * 180) / Math.PI;
-
-export function distanceMetres(a, b) {
-  const dLat = toRad(b.lat - a.lat);
-  const dLon = toRad(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
-}
-
-export function bearingBetween(a, b) {
-  const dLon = toRad(b.lon - a.lon);
-  const y = Math.sin(dLon) * Math.cos(toRad(b.lat));
-  const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(dLon);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
-
-/** The point `metres` from `from` along `bearing` degrees. */
-export function destinationPoint(from, bearing, metres) {
-  const d = metres / EARTH_RADIUS_M;
-  const b = toRad(bearing);
-  const lat1 = toRad(from.lat);
-  const lon1 = toRad(from.lon);
-  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(b));
-  const lon2 = lon1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
-  return { lat: toDeg(lat2), lon: toDeg(lon2) };
-}
 
 function stamp(value) {
   if (!value) return null;
@@ -124,15 +98,3 @@ export function trailSegments(points) {
   return segments;
 }
 
-const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-
-export function compassFor(bearing) {
-  return Number.isFinite(bearing) ? COMPASS[Math.round(bearing / 45) % 8] : null;
-}
-
-export function formatAge(seconds) {
-  if (seconds == null) return "—";
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
-  return `${Math.round(seconds / 3600)} h`;
-}

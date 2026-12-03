@@ -4,7 +4,8 @@ import { useState } from "react";
 import { addOrgAdminUser, createOrgUnit, deleteOrgUnit, getOrgSecurity, removeOrgAdminUser, updateOrgAdminUser } from "../../lib/api";
 import { PersonDevicesPanel } from "../security/PersonDevicesPanel";
 import { NIGERIAN_STATES, ORG_ROLES, orgRoleLabel } from "../../lib/domain";
-import { formatDateTime, plural, unitOptionLabel } from "./shared";
+import { formatDateTime, plural } from "../../lib/format";
+import { unitOptionLabel } from "./shared";
 import { Button, Empty, Field, List, SidePanel, SkeletonRows, useConfirm } from "../ui";
 import { PasswordInput } from "../PasswordInput";
 

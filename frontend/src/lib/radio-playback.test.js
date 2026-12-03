@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GUESS, PLAYBACK, addPoints, buildPath, createTrack, followTrack, newestPoint, sampleTrack } from "./radio-playback.js";
-import { distanceMetres } from "./radio-motion.js";
+import { distanceMetres } from "./geo.js";
 
 const M = 1 / 111_320;
 const BASE = { lat: 6.784, lon: 3.422 };

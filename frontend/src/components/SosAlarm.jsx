@@ -15,6 +15,7 @@ import {
   stopYellowAlarm,
   subscribeSiren,
 } from "../lib/sos-siren";
+import { timeAgo } from "../lib/format";
 
 const SosAlarmContext = createContext({ ringing: [], silence: () => {}, soundState: "blocked" });
 
@@ -275,13 +276,6 @@ function LevelDot({ alert }) {
   );
 }
 
-function sinceText(alert) {
-  const seconds = Math.max(0, Math.round((Date.now() - new Date(alert.triggered_at).getTime()) / 1000));
-  if (!Number.isFinite(seconds)) return "";
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
-  return `${Math.round(seconds / 3600)} h ago`;
-}
 
 // The banner takes the colour of the loudest alarm in it.
 const BANNER_LOOK = {
@@ -382,7 +376,7 @@ function RingingBanner({ blocked, ordered, silence }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{alarmLabel(alert)}</span>
                 <span className="block text-[10px] opacity-75">
-                  {LEVEL_STYLES[levelOf(alert)]?.label} · {sinceText(alert)}
+                  {LEVEL_STYLES[levelOf(alert)]?.label} · {timeAgo(alert.triggered_at, { seconds: false }) ?? ""}
                 </span>
               </span>
               <button

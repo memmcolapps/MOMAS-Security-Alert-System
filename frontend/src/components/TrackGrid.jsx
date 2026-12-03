@@ -2,7 +2,8 @@ import { Columns2, History, LocateFixed, Map as MapIcon, Maximize2, Minimize2, P
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceTypeGlyph } from "../lib/domain";
 import { useSecondClock } from "../lib/frame-ticker";
-import { compassFor, formatAge } from "../lib/radio-motion";
+import { formatDuration } from "../lib/format";
+import { compassPoint } from "../lib/geo";
 import { TILE_GAP, TILE_SIZES, capacity, gridFor } from "../lib/track-grid";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { TrackMap } from "./TrackMap";
@@ -30,12 +31,12 @@ function RadioSummary({ state, now, compact = false }) {
       {state.moving ? (
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(state.speedMs) ? `${Math.round(state.speedMs * 3.6)} km/h` : "—"}
-          {compassFor(state.bearing) ? ` · ${compassFor(state.bearing)}` : ""}
+          {compassPoint(state.bearing, { points: 8 }) ? ` · ${compassPoint(state.bearing, { points: 8 })}` : ""}
           {state.estimated ? <span className="text-amber-300"> · estimated</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">
-        fix {ageSec == null ? "—" : `${formatAge(ageSec)} ago`}
+        fix {ageSec == null ? "—" : `${formatDuration(ageSec)} ago`}
         {!compact && state.behindSec ? ` · ~${state.behindSec}s behind` : ""}
       </span>
     </>

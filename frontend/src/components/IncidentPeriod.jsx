@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { useTyping } from "../lib/use-typing";
+import { formatDate } from "../lib/format";
 import { Button } from "./ui";
 
+// "2026-12-03" from a date input, shown as "3 Dec".
 function shortDate(value) {
   if (!value) return "";
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return formatDate(`${value}T00:00:00`, { year: false, empty: value });
 }
 
 /**

@@ -2,21 +2,18 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Radio, RadioTower, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteOrganization, getMe, getOrganization, getOrganizationDeletionImpact, promoteOrganization, provisionOrganizationRadio, setOrganizationPresenceWatcher, topUpOrganizationSeats, updateOrganizationAccess } from "../../lib/api";
+import { deleteOrganization, getOrganization, getOrganizationDeletionImpact, promoteOrganization, provisionOrganizationRadio, setOrganizationPresenceWatcher, topUpOrganizationSeats, updateOrganizationAccess } from "../../lib/api";
 import { MODULES, MODULE_OPTIONS } from "../../lib/modules";
 import { NIGERIAN_STATES } from "../../lib/domain";
 import { isPlatformOperator, isPlatformOwner } from "../../lib/platform-roles";
+import { useMe } from "../../lib/use-me";
 import { Button, Field, Switch } from "../ui";
 
 // Support can open this page - reading every tenant is the point of the tier -
 // so each section asks what the viewer may change rather than assuming the
 // answer is "everything". The query is shared with the header by its key.
 function usePlatformTier() {
-  const meQuery = useQuery({
-    queryKey: ["me"],
-    queryFn: getMe,
-    staleTime: 60_000,
-  });
+  const meQuery = useMe();
   const user = meQuery.data?.user;
   return { canWrite: isPlatformOperator(user), canOwn: isPlatformOwner(user) };
 }

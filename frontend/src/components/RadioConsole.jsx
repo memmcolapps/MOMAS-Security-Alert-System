@@ -3,32 +3,13 @@ import { BatteryFull, BatteryLow, BatteryMedium, Crosshair, GripHorizontal, Hist
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reverseGeocode, sendRadioMessage } from "../lib/api";
 import { useLiveRadioSession } from "../lib/live-radio-session";
+import { formatDateTime, timeAgo } from "../lib/format";
 import { TalkButton, isOnAir, talkLabel, useTalkSecondsLeft } from "./TalkButton";
 import { Button, SectionLabel } from "./ui";
 
-function formatRadioTime(value) {
-  if (!value) return "Unknown time";
-  return new Date(value).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
 
 // "how stale is this" reads faster than a timestamp when you are deciding
 // whether a position is worth acting on.
-function relativeAge(value) {
-  if (!value) return null;
-  const stamp = new Date(value).getTime();
-  if (!Number.isFinite(stamp)) return null;
-  const seconds = Math.max(0, Math.round((Date.now() - stamp) / 1000));
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
-  if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
-  return `${Math.round(seconds / 86400)} d ago`;
-}
 
 function coordsOf(location) {
   const lat = Number(location?.Lat);
@@ -68,7 +49,7 @@ function HandsetStatus({ device }) {
           ))}
         </span>
       ) : null}
-      <span className="ml-auto text-neutral-600">reported {relativeAge(device.heartbeat_at)}</span>
+      <span className="ml-auto text-neutral-600">reported {timeAgo(device.heartbeat_at)}</span>
     </div>
   );
 }
@@ -144,7 +125,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
               {online
                 ? "on the radio network"
                 : device.pocstars_last_seen_at
-                  ? `last seen ${relativeAge(device.pocstars_last_seen_at)}`
+                  ? `last seen ${timeAgo(device.pocstars_last_seen_at)}`
                   : "never seen online"}
             </span>
           </div>
@@ -167,7 +148,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                 </p>
                 <p className="mt-1 pl-5 font-mono text-[10px] text-neutral-500">
                   {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
-                  {location?.GpsTime ? ` · fix ${relativeAge(location.GpsTime)}` : ""}
+                  {location?.GpsTime ? ` · fix ${timeAgo(location.GpsTime)}` : ""}
                 </p>
                 <div className="mt-2 ml-5 flex items-center gap-3">
                   {onTrack ? (
@@ -336,7 +317,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                 <article className="ml-8 rounded-lg border border-green-500/20 bg-green-500/[0.07] px-3 py-2" key={item.id}>
                   <p className="text-xs text-neutral-200">{item.message}</p>
                   <p className="mt-1 text-right text-[9px] text-neutral-600">
-                    {formatRadioTime(item.sentAt)} · EPAIL Command
+                    {formatDateTime(item.sentAt, { year: false, seconds: true, empty: "Unknown time" })} · EPAIL Command
                   </p>
                 </article>
               ))}
