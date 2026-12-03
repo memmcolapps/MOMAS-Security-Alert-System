@@ -14,6 +14,7 @@ import {
   stopPresenceWatcher,
   syncPresenceWatchers,
 } from "../pocstars/presence-watcher";
+import { clientError, jsonError } from "../http";
 
 const router = new Hono();
 
@@ -21,21 +22,6 @@ const router = new Hono();
 // the drones router reaches the authenticated user.
 function currentUser(c: any) {
   return c.get("user");
-}
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
-
-function clientError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  if (message.includes("platform admin") || message.includes("duplicate key") || message.includes("is not a role")) {
-    return {
-      status: 400 as const,
-      body: { error: message.includes("duplicate key") ? "A record with these details already exists." : message },
-    };
-  }
-  return { status: 500 as const, body: { error: message } };
 }
 
 // Reading the tenant list is open to every platform tier; each write below

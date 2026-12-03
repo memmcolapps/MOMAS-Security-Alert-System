@@ -15,28 +15,11 @@ import { setPhoneAllowed } from "../security/credentials";
 import { raisePersonAlarm } from "../security/person-alarms";
 import { getOrgPolicy, getPlatformPolicy, mergePolicies, setOrgPolicy } from "../security/policy";
 import { endOtherSessions, endSession, listDevices, listPendingDevices, listSessions, setDeviceStatus } from "../security/sessions";
+import { clientError, jsonError } from "../http";
 
 const router = new Hono();
 
 router.use("*", requireOrgManager);
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
-
-function clientError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  if (
-    message.includes("platform admin") ||
-    message.includes("temporary password") ||
-    message.includes("already belongs to") ||
-    message.includes("duplicate key") ||
-    message.includes("is not a role")
-  ) {
-    return { status: 400 as const, body: { error: message.includes("duplicate key") ? "A record with these details already exists." : message } };
-  }
-  return { status: 500 as const, body: { error: message } };
-}
 
 function organizationIdFor(c: any) {
   const user = c.get("user");

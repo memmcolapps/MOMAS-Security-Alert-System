@@ -4,6 +4,7 @@ import { extractState, geocode, locateReport } from "../geocoder";
 import { looksLikeSecurityIncident } from "../classifier/prefilter";
 import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
+import { stripHtml, urlId } from "./text";
 
 // Free tier: 100 req/day. With 30-min scrape cycles (48/day) we use 1 broad
 // query per run = 48 req/day, leaving headroom for manual scrapes.
@@ -18,14 +19,6 @@ function daysAgoISO(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
-}
-
-function buildId(url) {
-  return `newsapi:${Buffer.from(url || '').toString('base64').slice(0, 40)}`;
-}
-
-function stripHtml(str) {
-  return (str || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 async function scrapeNewsAPI(daysBack = 2) {
@@ -63,7 +56,7 @@ async function scrapeNewsAPI(daysBack = 2) {
   const candidates = raw
     .filter((a) => a.url && a.title && a.title !== '[Removed]')
     .map((a) => ({
-      external_id: buildId(a.url),
+      external_id: urlId("newsapi", a.url),
       title: stripHtml(a.title).slice(0, 500),
       description: stripHtml(a.description || a.content || '').slice(0, 1000),
       date: a.publishedAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),

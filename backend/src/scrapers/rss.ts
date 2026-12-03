@@ -10,6 +10,7 @@ import {
 import * as db from "../db";
 import { ingestAndMatch } from "../osint/matcher";
 import { enrichCandidates, truncateAtSentence } from "./enrichment";
+import { stripHtml } from "./text";
 
 const parser = new Parser({
   customFields: { item: ["media:content", "content:encoded"] },
@@ -121,26 +122,6 @@ const REQUEST_HEADERS = {
     "application/rss+xml, application/xml, text/xml;q=0.9, text/html;q=0.8, */*;q=0.5",
   "Accept-Language": "en-NG,en;q=0.9",
 };
-
-function decodeEntities(str) {
-  return (str || "")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&amp;/gi, "&");
-}
-
-function stripHtml(str) {
-  return decodeEntities(
-    (str || "").replace(/<[^>]*>/g, " "),
-  )
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function parseDate(isoDate, pubDate) {
   const raw = isoDate || pubDate;

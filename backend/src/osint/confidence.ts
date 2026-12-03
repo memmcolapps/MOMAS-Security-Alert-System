@@ -1,3 +1,5 @@
+import { distanceKm } from "../geo";
+
 const AUTO_APPROVAL_THRESHOLD = 70;
 
 const DEFAULT_SOURCE_RELIABILITY: Record<string, number> = {
@@ -67,12 +69,7 @@ function locationAgreement(a: any, b: any) {
   const lat2 = Number(b?.lat ?? b?.event_lat);
   const lon2 = Number(b?.lon ?? b?.event_lon);
   if ([lat1, lon1, lat2, lon2].every(Number.isFinite)) {
-    const radians = (value: number) => value * Math.PI / 180;
-    const dLat = radians(lat2 - lat1);
-    const dLon = radians(lon2 - lon1);
-    const h = Math.sin(dLat / 2) ** 2
-      + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)) <= 50;
+    return distanceKm({ lat: lat1, lon: lon1 }, { lat: lat2, lon: lon2 }) <= 50;
   }
   const normalize = (value: any) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const left = normalize(a?.claimed_location || a?.event_location || a?.location);

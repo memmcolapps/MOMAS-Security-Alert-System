@@ -12,6 +12,7 @@ import {
   fingerprintsMatch,
 } from "../classifier/fingerprint";
 import * as db from "../db";
+import { stripHtml } from "./text";
 
 // NOTE: t.me/s/<handle> only works for channels with "Channel preview" enabled.
 // Most major Nigerian outlets (Sahara Reporters, Premium Times, Channels TV,
@@ -43,20 +44,6 @@ const REQUEST_HEADERS = {
   Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
   "Accept-Language": "en-NG,en;q=0.9",
 };
-
-function stripHtml(html) {
-  return (html || "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // Parse messages out of the t.me/s/<channel> HTML.
 // Each message lives in a <div class="tgme_widget_message ..." data-post="channel/123">

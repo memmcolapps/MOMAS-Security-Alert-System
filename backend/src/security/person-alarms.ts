@@ -4,6 +4,7 @@
 
 import * as db from "../db";
 import { bus } from "../events";
+import { distanceKm } from "../geo";
 
 export type PersonAlarmType = "duress" | "device_lost" | "unusual_sign_in";
 
@@ -70,15 +71,6 @@ export async function openDuressAlarm(userId: number) {
 
 // ── Unusual place ───────────────────────────────────────────────────────────
 
-const EARTH_KM = 6371;
-
-export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_KM * Math.asin(Math.sqrt(h));
-}
 
 export const UNUSUAL_KM = 50;
 export const PLACES_NEEDED = 3;

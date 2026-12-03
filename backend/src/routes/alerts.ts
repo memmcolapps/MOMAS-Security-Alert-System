@@ -5,7 +5,7 @@ import * as db from "../db";
 import { bus } from "../events";
 import { allowsDeviceType } from "../modules";
 import * as store from "../geofencing/store";
-import { closeWhenSessionEnds } from "../security/sessions";
+import { openEventStream } from "../http";
 
 type Client = {
   write: (chunk: string) => Promise<void>;
@@ -18,7 +18,6 @@ type Client = {
 
 const router = new Hono();
 const clients = new Set<Client>();
-const encoder = new TextEncoder();
 
 const COUNT_KEYS = ["all", "open", "new", "in_progress", "resolved", "sync_failed"] as const;
 
@@ -97,35 +96,21 @@ router.use("*", requireAuth);
 router.get("/events", (c) => {
   const user: any = (c as any).get("user");
   const membership = primaryOrganization(user);
-  const stream = new TransformStream<Uint8Array>();
-  const writer = stream.writable.getWriter();
+  const stream = openEventStream({
+    signal: c.req.raw.signal,
+    sessionId: user?.session_id,
+    onClose: () => clients.delete(client),
+  });
   const client: Client = {
-    write: (chunk) => writer.write(encoder.encode(chunk)),
-    close: () => writer.close(),
+    write: stream.write,
+    close: stream.close,
     organizationId: membership?.organization_id || null,
     unitId: membership?.scope_level === "unit" ? membership.unit_id : null,
     modules: membership?.modules,
     admin: isPlatformStaff(user),
   };
   clients.add(client);
-  void client.write(":ok\n\n");
-  const heartbeat = setInterval(() => void client.write(":heartbeat\n\n").catch(() => {}), 25_000);
-  const stopWatching = closeWhenSessionEnds(user?.session_id, () => cleanup());
-  const cleanup = () => {
-    clearInterval(heartbeat);
-    stopWatching();
-    clients.delete(client);
-    void client.close().catch(() => {});
-  };
-  c.req.raw.signal.addEventListener("abort", cleanup, { once: true });
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  return stream.response;
 });
 
 router.get("/", async (c) => {

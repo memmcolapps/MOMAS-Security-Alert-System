@@ -10,10 +10,10 @@ import { count } from "../metrics";
 import { alertListenerCount } from "./alerts";
 import { provisionOnNetwork } from "../pocstars/live-gateway";
 import { actionMessage, describeSyncFailure } from "../pocstars/messages";
-import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, jsonError, statusFromAxios } from "./pocstars-helpers";
+import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, statusFromAxios } from "./pocstars-helpers";
+import { jsonError, openEventStream } from "../http";
 import positionsRouter from "./pocstars-positions";
 import recordingsRouter from "./pocstars-recordings";
-import { closeWhenSessionEnds } from "../security/sessions";
 
 type SseClient = {
   write: (chunk: string) => Promise<void>;
@@ -22,7 +22,6 @@ type SseClient = {
 };
 
 const router = new Hono();
-const encoder = new TextEncoder();
 const sseClients = new Set<SseClient>();
 
 const LOC_BASE = env.POCSTARS_LOC_BASE;
@@ -39,37 +38,10 @@ let sosPollRunning = false;
 let sosReconcileRunning = false;
 
 function sseResponse(signal: AbortSignal, sessionId: string | null | undefined, scope: any) {
-  const stream = new TransformStream<Uint8Array>();
-  const writer = stream.writable.getWriter();
-  const client: SseClient = {
-    write: (chunk) => writer.write(encoder.encode(chunk)),
-    close: () => writer.close(),
-    scope,
-  };
+  const stream = openEventStream({ signal, sessionId, onClose: () => sseClients.delete(client) });
+  const client: SseClient = { write: stream.write, close: stream.close, scope };
   sseClients.add(client);
-  void client.write(":ok\n\n");
-
-  const heartbeat = setInterval(() => {
-    void client.write(":heartbeat\n\n").catch(() => {});
-  }, 25_000);
-
-  const stopWatching = closeWhenSessionEnds(sessionId, () => cleanup());
-  const cleanup = () => {
-    clearInterval(heartbeat);
-    stopWatching();
-    sseClients.delete(client);
-    void client.close().catch(() => {});
-  };
-  signal.addEventListener("abort", cleanup, { once: true });
-
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  return stream.response;
 }
 
 function broadcastSse(event: string, data: unknown) {

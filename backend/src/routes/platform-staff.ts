@@ -22,22 +22,13 @@ import * as db from "../db";
 import { setPhoneAllowed } from "../security/credentials";
 import { getPlatformPolicy, mergePolicies, setPlatformPolicy } from "../security/policy";
 import { endOtherSessions, endSession, listDevices, listPendingDevices, listSessions, setDeviceStatus } from "../security/sessions";
+import { clientError, jsonError } from "../http";
 
 const router = new Hono();
 router.use("*", requirePlatform("admin"));
 
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
-
 // A 400 is the honest status for "that role does not exist" or "you may not go
 // that high"; the request was understood and refused on its contents.
-function clientError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  const expected = /is not a platform role|already belongs|Enter a temporary password|cannot/i.test(message);
-  return { body: { error: message }, status: expected ? 400 : 500 } as const;
-}
-
 router.get("/", async (c) => {
   try {
     const [staff, audit] = await Promise.all([

@@ -10,6 +10,7 @@
  * Taraba massacre as "massacre" and "banditry", dated 25-27 Oct, one with no
  * state, and none of them corroborated another.
  */
+import { distanceKm } from "../geo";
 
 const NIGERIAN_STATES = [
   "abia", "adamawa", "akwa ibom", "anambra", "bauchi", "bayelsa", "benue", "borno",
@@ -208,9 +209,7 @@ function farApart(a: any, b: any) {
   const lat2 = Number(b?.lat ?? b?.event_lat);
   const lon2 = Number(b?.lon ?? b?.event_lon);
   if (![lat1, lon1, lat2, lon2].every((value) => Number.isFinite(value) && value !== 0)) return false;
-  const rad = (value: number) => (value * Math.PI) / 180;
-  const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)) > 100;
+  return distanceKm({ lat: lat1, lon: lon1 }, { lat: lat2, lon: lon2 }) > 100;
 }
 
 function dayGap(a: any, b: any) {

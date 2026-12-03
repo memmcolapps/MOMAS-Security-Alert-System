@@ -3,12 +3,9 @@ import { requirePlatform } from "../auth";
 import * as db from "../db";
 import { liveRadioConfigured, provisionOnNetwork, queryPocstarsInventory } from "../pocstars/live-gateway";
 import { freshRadioProvisioningPayload } from "../pocstars/radio-onboarding";
+import { jsonError } from "../http";
 
 const router = new Hono();
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
 
 // The registry is a read every tier needs; onboarding and moving radios is
 // operator work, because each of those writes lands on the vendor network.

@@ -21,15 +21,12 @@ import {
 } from "../auth";
 import * as db from "../db";
 import { getDronePositions, getListenerStatus } from "../drones/mavlink-listener";
+import { jsonError } from "../http";
 
 const router = new Hono();
 
 router.use("*", requireAuth);
 router.use("*", requireModule("drone"));
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
 
 // Seeing every airframe is a staff-wide read; changing the registry is not.
 function isStaff(c: any) {

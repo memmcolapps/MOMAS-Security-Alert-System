@@ -10,7 +10,7 @@ import { scrapeNewsAPI } from "../scrapers/newsapi";
 import { scrapeReliefWeb } from "../scrapers/reliefweb";
 import { scrapeAll } from "../scrapers/rss";
 import { scrapeTelegram } from "../scrapers/telegram";
-import { closeWhenSessionEnds } from "../security/sessions";
+import { jsonError, openEventStream } from "../http";
 
 type SseClient = {
   write: (chunk: string) => Promise<void>;
@@ -21,11 +21,6 @@ type SseClient = {
 
 const router = new Hono();
 const sseClients = new Set<SseClient>();
-const encoder = new TextEncoder();
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
 
 function evidenceLine(item: any) {
   const source = [item.source_type, item.source].filter(Boolean).join(" / ") || "Unknown source";
@@ -64,38 +59,10 @@ async function incidentReportMarkdown(incident: any) {
 }
 
 function sseResponse(signal: AbortSignal, sessionId: string | null | undefined, clients: Set<SseClient>, sees: SseClient["sees"]) {
-  const stream = new TransformStream<Uint8Array>();
-  const writer = stream.writable.getWriter();
-  const client: SseClient = {
-    write: (chunk) => writer.write(encoder.encode(chunk)),
-    close: () => writer.close(),
-    sees,
-  };
+  const stream = openEventStream({ signal, sessionId, onClose: () => clients.delete(client) });
+  const client: SseClient = { write: stream.write, close: stream.close, sees };
   clients.add(client);
-  void client.write(":ok\n\n");
-
-  const heartbeat = setInterval(() => {
-    void client.write(":heartbeat\n\n").catch(() => {});
-  }, 25_000);
-
-  const stopWatching = closeWhenSessionEnds(sessionId, () => cleanup());
-  const cleanup = () => {
-    clearInterval(heartbeat);
-    stopWatching();
-    clients.delete(client);
-    void client.close().catch(() => {});
-  };
-
-  signal.addEventListener("abort", cleanup, { once: true });
-
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  return stream.response;
 }
 
 bus.on("incident:new", (row) => {

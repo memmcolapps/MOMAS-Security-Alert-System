@@ -3,6 +3,7 @@
  * Resolves a location string to { lat, lon, state } using
  * a static reference database of ~200 Nigerian places.
  */
+import { distanceKm } from "../geo";
 
 // Reference database: state capitals, LGAs, major cities, and security hotspots
 const PLACES = [
@@ -288,19 +289,6 @@ function toTitleCase(name) {
     .join(" ");
 }
 
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-
 /**
  * Attempt to resolve a location string to coordinates.
  * Returns { lat, lon, state, matched } or null.
@@ -391,10 +379,10 @@ function reverseGeocode(lat, lon) {
         // Only the newly added edge of the ring; the interior was covered.
         if (ring > 0 && Math.abs(dLat) !== ring && Math.abs(dLon) !== ring) continue;
         for (const entry of PLACE_GRID.get(`${baseLat + dLat}|${baseLon + dLon}`) || []) {
-          const distanceKm = haversineKm(numLat, numLon, entry[1], entry[2]);
+          const km = distanceKm({ lat: numLat, lon: numLon }, { lat: entry[1], lon: entry[2] });
           // A settlement someone has heard of beats an equally close hamlet,
           // but the discount is capped so a distant city never wins outright.
-          const score = distanceKm - Math.min(entry[5] * 0.3, 1.8);
+          const score = km - Math.min(entry[5] * 0.3, 1.8);
           if (score < bestScore) {
             bestScore = score;
             best = {
@@ -403,7 +391,7 @@ function reverseGeocode(lat, lon) {
               lga: entry[4] || null,
               lat: entry[1],
               lon: entry[2],
-              distance_km: distanceKm,
+              distance_km: km,
             };
           }
         }

@@ -5,7 +5,7 @@ import { fetchLastLocations } from "../pocstars/locations";
 import { recordedLocations } from "../pocstars/position-recorder";
 import { orgScope } from "../auth";
 import { ensureDeviceAccess, isPlatformAdmin, statusFromAxios } from "./pocstars-helpers";
-import { closeWhenSessionEnds } from "../security/sessions";
+import { openEventStream } from "../http";
 
 // Radio positions: the latest fix per radio, the live point stream, trails,
 // replay and coverage. Mounted inside routes/pocstars.ts, which applies
@@ -115,49 +115,26 @@ router.get("/positions/recent", async (c) => {
 // this viewer can see. The registry is re-read every minute so a radio moved
 // between organizations stops (or starts) streaming without a reconnect.
 router.get("/positions/stream", async (c) => {
-  const encoder = new TextEncoder();
-  const stream = new TransformStream<Uint8Array>();
-  const writer = stream.writable.getWriter();
   let visible = await visibleDeviceIds(c).catch(() => new Set<string>());
-  const write = (chunk: string) =>
-    writer.write(encoder.encode(chunk)).catch(() => cleanup());
   const onPoints = (points: any[]) => {
-    const mine = visible
-      ? points.filter((point) => visible!.has(String(point.uid)))
-      : points;
-    if (mine.length)
-      void write(`event: points\ndata: ${JSON.stringify(mine)}\n\n`);
+    const mine = visible ? points.filter((point) => visible!.has(String(point.uid))) : points;
+    if (mine.length) void stream.write(`event: points\ndata: ${JSON.stringify(mine)}\n\n`);
   };
   const refresh = setInterval(() => {
     void visibleDeviceIds(c)
       .then((next) => (visible = next))
       .catch(() => {});
   }, 60_000);
-  const heartbeat = setInterval(() => void write(":heartbeat\n\n"), 25_000);
-  let closed = false;
-  function cleanup() {
-    if (closed) return;
-    closed = true;
-    clearInterval(refresh);
-    clearInterval(heartbeat);
-    bus.off("radio-points", onPoints);
-    void writer.close().catch(() => {});
-  }
-  bus.on("radio-points", onPoints);
-  const stopWatching = closeWhenSessionEnds((c as any).get("user")?.session_id, () => cleanup());
-  void write(":ok\n\n");
-  c.req.raw.signal.addEventListener("abort", () => {
-    stopWatching();
-    cleanup();
-  }, { once: true });
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
+  const stream = openEventStream({
+    signal: c.req.raw.signal,
+    sessionId: (c as any).get("user")?.session_id,
+    onClose: () => {
+      clearInterval(refresh);
+      bus.off("radio-points", onPoints);
     },
   });
+  bus.on("radio-points", onPoints);
+  return stream.response;
 });
 
 // Replay: one radio's points between two moments, at most a day at a time.

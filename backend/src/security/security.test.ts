@@ -8,7 +8,8 @@ const steps = {
 };
 
 const { DEFAULT_POLICY, mergePolicies, normalizePolicy, phoneAllowed } = await import("./policy");
-const { distanceKm, isUnusualPlace } = await import("./person-alarms");
+const { isUnusualPlace } = await import("./person-alarms");
+const { distanceKm } = await import("../geo");
 const { judgeSession, describeUserAgent, looksLikePhone } = await import("./sessions");
 
 describe("rules: an organization can only be stricter than the platform", () => {

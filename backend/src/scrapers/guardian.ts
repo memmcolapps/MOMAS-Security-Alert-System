@@ -4,6 +4,7 @@ import { extractState, geocode, locateReport } from "../geocoder";
 import { looksLikeSecurityIncident } from "../classifier/prefilter";
 import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
+import { urlId } from "./text";
 
 // Guardian API is free with no hard rate limit — run multiple focused queries.
 // Each targets a different incident type so results don't heavily overlap.
@@ -28,10 +29,6 @@ function daysAgoISO(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
-}
-
-function buildId(webUrl) {
-  return `guardian:${Buffer.from(webUrl || '').toString('base64').slice(0, 40)}`;
 }
 
 function delay(ms) {
@@ -91,7 +88,7 @@ async function scrapeGuardian(daysBack = 2) {
         const title = (a.fields?.headline || a.webTitle || '').trim();
         const body = (a.fields?.bodyText || a.fields?.trailText || '').slice(0, 1000);
         return {
-          external_id: buildId(a.webUrl),
+          external_id: urlId("guardian", a.webUrl),
           title: title.slice(0, 500),
           description: body,
           date: a.webPublicationDate?.slice(0, 10) || new Date().toISOString().slice(0, 10),

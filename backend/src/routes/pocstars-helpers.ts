@@ -28,10 +28,6 @@ export const formUrlencoded = (obj: Record<string, unknown>) =>
     )
     .join("&");
 
-export function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
-
 export function statusFromAxios(error: any) {
   return error?.response?.status || 502;
 }

@@ -7,7 +7,7 @@ import { bus } from "../events";
 import { runWatchlistMatch, sourceText } from "../osint/matcher";
 import { groupIntoEvents } from "../osint/review-queue";
 import { persistIncident } from "../scrapers/ingest";
-import { closeWhenSessionEnds } from "../security/sessions";
+import { jsonError, openEventStream } from "../http";
 
 const router = new Hono();
 
@@ -22,7 +22,6 @@ type AlertSseClient = {
   isAdmin: boolean;
 };
 const alertClients = new Set<AlertSseClient>();
-const alertEncoder = new TextEncoder();
 
 bus.on("osint:alert", (alert: any) => {
   const message = `event: osint_alert\ndata: ${JSON.stringify(alert)}\n\n`;
@@ -37,10 +36,6 @@ bus.on("osint:alert", (alert: any) => {
 });
 
 router.use("*", requireAuth);
-
-function jsonError(error: unknown) {
-  return { error: error instanceof Error ? error.message : String(error) };
-}
 
 function currentUser(c: any) {
   return c.get("user") || null;
@@ -114,38 +109,19 @@ function publishedDate(item: any) {
 
 router.get("/events", (c) => {
   const user = currentUser(c);
-  const stream = new TransformStream<Uint8Array>();
-  const writer = stream.writable.getWriter();
+  const stream = openEventStream({
+    signal: c.req.raw.signal,
+    sessionId: user?.session_id,
+    onClose: () => alertClients.delete(client),
+  });
   const client: AlertSseClient = {
-    write: (chunk) => writer.write(alertEncoder.encode(chunk)),
-    close: () => writer.close(),
+    write: stream.write,
+    close: stream.close,
     orgId: primaryOrgId(user),
     isAdmin: isPlatformStaff(user),
   };
   alertClients.add(client);
-  void client.write(":ok\n\n");
-
-  const heartbeat = setInterval(() => {
-    void client.write(":heartbeat\n\n").catch(() => {});
-  }, 25_000);
-
-  const stopWatching = closeWhenSessionEnds(user?.session_id, () => cleanup());
-  const cleanup = () => {
-    clearInterval(heartbeat);
-    stopWatching();
-    alertClients.delete(client);
-    void client.close().catch(() => {});
-  };
-  c.req.raw.signal.addEventListener("abort", cleanup, { once: true });
-
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  return stream.response;
 });
 
 router.get("/sources", async (c) => {
