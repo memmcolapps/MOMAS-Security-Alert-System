@@ -161,7 +161,7 @@ function PeriodControls({ modes, activeMode, onMode, from, to, onRange }) {
 function LiveButton({ liveMode, onStartLive, onStopLive, tourCount }) {
   return (
     <button
-      className="rounded px-2 py-1 text-[10px] font-bold text-ops-red hover:bg-red-500/15 disabled:opacity-50"
+      className="rounded px-2 py-1 text-[10px] font-bold text-ops-red hover:bg-ops-red/15 disabled:opacity-50"
       onClick={liveMode ? onStopLive : onStartLive}
       disabled={!liveMode && !tourCount}
       title={tourCount ? `Tour ${tourCount} pins` : "No pins to tour"}

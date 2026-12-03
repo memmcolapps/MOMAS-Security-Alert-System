@@ -121,7 +121,7 @@ function LiveMonitoring({ stats, total }) {
   // Every incident figure for the selected period, in one line.
   return (
     <>
-      <div className="inline-flex items-center gap-1 rounded border border-ops-red bg-red-500/10 px-1.5 py-0.5 text-[8px] font-bold tracking-widest text-ops-red">
+      <div className="inline-flex items-center gap-1 rounded border border-ops-red bg-ops-red/10 px-1.5 py-0.5 text-[8px] font-bold tracking-widest text-ops-red">
         <span className="live-dot" /> LIVE MONITORING
       </div>
       <div className="mt-1 text-[9px] tracking-wide text-neutral-500">
@@ -1186,13 +1186,13 @@ export function OperationsRoute() {
       {activeAlerts.length ? (
         <section
           data-grid-avoid=""
-          className={`glass-panel absolute left-1/2 z-[1001] flex w-[min(440px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-lg border-red-500/50 px-3 py-2.5 ${liveMode ? "top-[calc(var(--ops-chrome)+3.5rem)]" : "top-[calc(var(--ops-chrome)+0.75rem)]"}`}>
-          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-red-500/15 text-red-300">
-            <span className="absolute inset-0 animate-ping rounded-full border border-red-400/30" />
+          className={`glass-panel absolute left-1/2 z-[1001] flex w-[min(440px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-lg border-ops-red/50 px-3 py-2.5 ${liveMode ? "top-[calc(var(--ops-chrome)+3.5rem)]" : "top-[calc(var(--ops-chrome)+0.75rem)]"}`}>
+          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ops-red/15 text-ops-red-300">
+            <span className="absolute inset-0 animate-ping rounded-full border border-ops-red-400/30" />
             <Siren size={15} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-red-300">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-ops-red-300">
               {activeAlerts.length} active alarm{activeAlerts.length === 1 ? "" : "s"}
             </div>
             <p className="truncate text-[9px] text-neutral-500">
@@ -1208,7 +1208,7 @@ export function OperationsRoute() {
               Track
             </Button>
           ) : null}
-          <Link to="/alarms" className="shrink-0 rounded border border-red-500/40 px-2.5 py-1.5 text-[9px] font-bold text-red-300 hover:bg-red-500/10">
+          <Link to="/alarms" className="shrink-0 rounded border border-ops-red/40 px-2.5 py-1.5 text-[9px] font-bold text-ops-red-300 hover:bg-ops-red/10">
             Open alarms
           </Link>
         </section>
@@ -1332,7 +1332,7 @@ function IncidentEvidenceDrawer({ incident, evidence, loading, onClose }) {
               <div className="mt-2 flex items-center justify-between text-[10px] text-neutral-600">
                 <span>{item.published_at ? relativeDay(item.published_at) : "No publish date"}</span>
                 {safeUrl(item.source_url) ? (
-                  <a className="inline-flex items-center gap-1 text-ops-red hover:text-red-300" href={safeUrl(item.source_url)} target="_blank" rel="noreferrer">
+                  <a className="inline-flex items-center gap-1 text-ops-red hover:text-ops-red-300" href={safeUrl(item.source_url)} target="_blank" rel="noreferrer">
                     Source <ExternalLink size={11} />
                   </a>
                 ) : null}

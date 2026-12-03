@@ -65,7 +65,7 @@ export function PersonDevicesPanel({ scope, person, phoneMode, onClose, onChange
 
   return (
     <SidePanel title={person.name || person.email} subtitle={`${person.email} · devices and sign-ins`} onClose={onClose}>
-      {error ? <p className="mx-5 mt-4 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">{error.message}</p> : null}
+      {error ? <p className="mx-5 mt-4 rounded-md border border-ops-red/30 bg-ops-red/10 px-3 py-2 text-[11px] text-ops-red-300">{error.message}</p> : null}
 
       <PanelSection
         title={`Signed in now${query.isLoading ? "" : ` · ${data.sessions.length}`}`}

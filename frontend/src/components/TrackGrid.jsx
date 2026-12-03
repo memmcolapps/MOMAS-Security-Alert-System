@@ -25,14 +25,14 @@ function RadioSummary({ state, now, compact = false }) {
   const warn = state.status === "nofix" || state.status === "offline";
   return (
     <>
-      <span className={state.status === "sos" ? "font-bold text-ops-red" : warn ? "text-amber-300" : "text-neutral-300"}>
+      <span className={state.status === "sos" ? "font-bold text-ops-red" : warn ? "text-ops-amber-300" : "text-neutral-300"}>
         {STATUS_TEXT[state.status] || "—"}
       </span>
       {state.moving ? (
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(state.speedMs) ? `${Math.round(state.speedMs * 3.6)} km/h` : "—"}
           {compassPoint(state.bearing, { points: 8 }) ? ` · ${compassPoint(state.bearing, { points: 8 })}` : ""}
-          {state.estimated ? <span className="text-amber-300"> · estimated</span> : null}
+          {state.estimated ? <span className="text-ops-amber-300"> · estimated</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">
@@ -116,7 +116,7 @@ function TrackTile({
       className={`${
         stacked ? `relative ${maximised ? "min-h-0 flex-1" : "shrink-0"}` : maximised ? "absolute inset-0 z-10" : "relative"
       } flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border-2 bg-black shadow-lg shadow-black/40 ${
-        sos ? "animate-pulse border-ops-red" : dim ? "border-amber-400/60" : ""
+        sos ? "animate-pulse border-ops-red" : dim ? "border-ops-amber/60" : ""
       } ${hidden ? (stacked ? "hidden" : "invisible") : ""} ${dragOver ? "ring-2 ring-white/60" : ""}`}
       style={{ ...(sos || dim ? {} : { borderColor: radio.colour }), ...(stacked && !maximised ? { height: STACK_TILE_HEIGHT } : {}) }}
     >
@@ -477,7 +477,7 @@ export function TrackGrid({
               <button
                 onClick={() => setOverflowOpen((open) => !open)}
                 className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                  waitingSos ? "bg-red-500/20 text-red-200 hover:bg-red-500/30" : "bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                  waitingSos ? "bg-ops-red/20 text-ops-red-200 hover:bg-ops-red/30" : "bg-ops-amber/15 text-ops-amber-200 hover:bg-ops-amber/25"
                 }`}
               >
                 +{notShown.length} not shown{waitingSos ? ` · ${waitingSos} SOS` : ""}
@@ -521,7 +521,7 @@ export function TrackGrid({
             a long message never wraps the bar and costs a row of tiles. */}
         <div className="relative z-20 -mt-2 h-0">
           {notice ? (
-            <p className="absolute left-1/2 top-2 w-max max-w-[min(640px,100%)] -translate-x-1/2 rounded-md border border-amber-400/40 bg-neutral-950/95 px-3 py-1.5 text-[11px] font-semibold text-amber-200 shadow-xl">
+            <p className="absolute left-1/2 top-2 w-max max-w-[min(640px,100%)] -translate-x-1/2 rounded-md border border-ops-amber/40 bg-neutral-950/95 px-3 py-1.5 text-[11px] font-semibold text-ops-amber-200 shadow-xl">
               {notice}
             </p>
           ) : null}

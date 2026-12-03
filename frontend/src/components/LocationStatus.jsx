@@ -5,7 +5,7 @@ import { Button } from "./ui";
 
 const STATES = {
   granted: { dot: "bg-ops-green", label: "Location on", tone: "text-ops-green" },
-  prompt: { dot: "bg-amber-400", label: "Location off", tone: "text-amber-300" },
+  prompt: { dot: "bg-ops-amber", label: "Location off", tone: "text-ops-amber-300" },
   denied: { dot: "bg-ops-red", label: "Location blocked", tone: "text-ops-red" },
   unsupported: { dot: "bg-neutral-600", label: "No location", tone: "text-neutral-500" },
   unknown: { dot: "bg-neutral-600", label: "Location unknown", tone: "text-neutral-500" },
@@ -68,7 +68,7 @@ export function LocationStatus() {
 
 function Panel({ permission, requestLocationAccess, mobileStation, setMobileStation, asking, setAsking }) {
   return (
-    <div className="absolute right-0 top-full z-[1200] mt-2 w-72 rounded-lg border border-white/10 bg-[#0b0f0d] p-3 shadow-2xl">
+    <div className="absolute right-0 top-full z-[1200] mt-2 w-72 rounded-lg border border-white/10 bg-ops-surface p-3 shadow-2xl">
       <h3 className="flex items-center gap-2 text-[11px] font-bold text-neutral-100">
         <LocateFixed size={13} className="text-ops-green" /> This device
       </h3>
@@ -97,7 +97,7 @@ function Panel({ permission, requestLocationAccess, mobileStation, setMobileStat
           </p>
         ) : permission === "denied" ? (
           <>
-            <p className="text-[10px] text-red-300">
+            <p className="text-[10px] text-ops-red-300">
               This browser is blocking location, and only the browser can unblock it — no admin or
               console can grant it remotely.
             </p>

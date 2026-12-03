@@ -40,7 +40,7 @@ export function ChangePasswordRoute() {
     <main className="flex min-h-screen items-center justify-center bg-ops-bg p-6 text-neutral-200">
       <form className="glass-panel w-full max-w-sm rounded-lg p-6" onSubmit={submit}>
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-ops-line bg-red-500/10 text-ops-red">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-ops-line bg-ops-red/10 text-ops-red">
             <KeyRound size={20} />
           </div>
           <div>

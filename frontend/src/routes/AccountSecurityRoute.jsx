@@ -90,7 +90,7 @@ export function AccountSecurityRoute() {
               )}
             />
           )}
-          {lostMutation.isSuccess ? <p className="mt-2 text-[11px] text-emerald-300">Reported. The device is signed out and blocked.</p> : null}
+          {lostMutation.isSuccess ? <p className="mt-2 text-[11px] text-ops-green-300">Reported. The device is signed out and blocked.</p> : null}
           {lostMutation.error ? <p className="mt-2 text-[11px] text-ops-red">{lostMutation.error.message}</p> : null}
         </Card>
 
@@ -145,7 +145,7 @@ function PinCard({ hasPin }) {
           {mutation.isPending ? "Saving…" : hasPin ? "Change PIN" : "Set PIN"}
         </Button>
       </form>
-      {mutation.isSuccess ? <p className="mt-2 text-[11px] text-emerald-300">PIN saved.</p> : null}
+      {mutation.isSuccess ? <p className="mt-2 text-[11px] text-ops-green-300">PIN saved.</p> : null}
       {mutation.error ? <p className="mt-2 text-[11px] text-ops-red">{mutation.error.message}</p> : null}
     </Card>
   );
@@ -170,7 +170,7 @@ function PanicCard({ user }) {
     if (!form.password) return;
     mutation.mutate({ password: form.password, panic_password: null, panic_pin: null });
   };
-  const status = (set) => (set ? <span className="text-emerald-300">set</span> : <span className="text-neutral-500">not set</span>);
+  const status = (set) => (set ? <span className="text-ops-green-300">set</span> : <span className="text-neutral-500">not set</span>);
 
   return (
     <Card icon={ShieldAlert} title="Panic password and PIN">
@@ -218,7 +218,7 @@ function PanicCard({ user }) {
           ) : null}
         </div>
       </form>
-      {mutation.isSuccess ? <p className="mt-2 text-[11px] text-emerald-300">Saved.</p> : null}
+      {mutation.isSuccess ? <p className="mt-2 text-[11px] text-ops-green-300">Saved.</p> : null}
       {mutation.error ? <p className="mt-2 text-[11px] text-ops-red">{mutation.error.message}</p> : null}
     </Card>
   );

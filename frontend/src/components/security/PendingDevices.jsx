@@ -14,7 +14,7 @@ export function PendingDevices({ devices, onDecide, busy }) {
         const Icon = device.is_phone ? Smartphone : Laptop;
         return (
           <li key={device.id} className="flex flex-wrap items-center gap-3 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-400/30 bg-amber-400/10 text-amber-300">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ops-amber/30 bg-ops-amber/10 text-ops-amber-300">
               <Icon size={15} />
             </span>
             <div className="min-w-0 flex-1">

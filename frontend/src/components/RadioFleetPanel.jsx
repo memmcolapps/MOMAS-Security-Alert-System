@@ -7,8 +7,8 @@ import { compassPoint } from "../lib/geo";
 // moving and no-fix radios too: it means "the network can reach it".
 const FILTERS = [
   { key: "moving", label: "moving", tone: "text-ops-green", counts: ["moving"] },
-  { key: "online", label: "online", tone: "text-emerald-300", counts: ["moving", "online", "nofix"] },
-  { key: "nofix", label: "no fix", tone: "text-amber-300", counts: ["nofix"] },
+  { key: "online", label: "online", tone: "text-ops-green-300", counts: ["moving", "online", "nofix"] },
+  { key: "nofix", label: "no fix", tone: "text-ops-amber-300", counts: ["nofix"] },
   { key: "offline", label: "offline", tone: "text-neutral-400", counts: ["offline"] },
   // Registered radios that have never reported where they are: not on the map
   // at all, so this list is the only place they can be found.
@@ -113,7 +113,7 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
 
       <div className="flex flex-wrap items-center gap-1 px-3 py-2">
         {counts.sos ? (
-          <span className="rounded border border-ops-red/60 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-ops-red">
+          <span className="rounded border border-ops-red/60 bg-ops-red/15 px-1.5 py-0.5 text-[10px] font-bold text-ops-red">
             {counts.sos} SOS
           </span>
         ) : null}
@@ -170,7 +170,7 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
                       <span className={`block truncate text-[11px] font-semibold ${info.status === "offline" || info.status === "nopos" ? "text-neutral-500" : "text-neutral-100"}`}>
                         {device.name || uid}
                       </span>
-                      <span className={`block truncate text-[10px] ${info.status === "sos" ? "text-ops-red" : info.status === "nofix" ? "text-amber-300/80" : "text-neutral-500"}`}>
+                      <span className={`block truncate text-[10px] ${info.status === "sos" ? "text-ops-red" : info.status === "nofix" ? "text-ops-amber-300/80" : "text-neutral-500"}`}>
                         {detail(info)}
                       </span>
                     </span>

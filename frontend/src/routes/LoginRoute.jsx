@@ -34,7 +34,7 @@ export function LoginRoute() {
         }}
       >
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-ops-line bg-red-500/10 text-ops-red">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-ops-line bg-ops-red/10 text-ops-red">
             <Shield size={20} />
           </div>
           <div>

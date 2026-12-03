@@ -243,8 +243,8 @@ export function DronesRoute() {
       </div>
 
       {unregistered.length && canManageDrones ? (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-3 py-1.5 text-[10px]">
-          <span className="font-bold text-amber-400">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-md border border-ops-amber/25 bg-ops-amber/[0.06] px-3 py-1.5 text-[10px]">
+          <span className="font-bold text-ops-amber">
             {unregistered.length} unregistered on the stream
           </span>
           <span className="text-neutral-600">— click to register:</span>
@@ -252,7 +252,7 @@ export function DronesRoute() {
             <button
               key={d.sysid}
               onClick={() => openAdd(d.sysid)}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-300 hover:bg-amber-500/20"
+              className="inline-flex items-center gap-1 rounded-full border border-ops-amber/40 bg-ops-amber/10 px-2 py-0.5 font-mono text-ops-amber-300 hover:bg-ops-amber/20"
               title="Click to register this drone"
             >
               <Plus size={9} /> {d.sysid}
@@ -412,7 +412,7 @@ export function DronesRoute() {
                             </Button>
                           ) : null}
                           {isPlatformAdmin ? (
-                            <button className="inline-flex items-center gap-1 rounded border border-red-500/20 px-2 py-1 text-[10px] text-red-400/70 hover:border-ops-red hover:text-ops-red" onClick={async () => {
+                            <button className="inline-flex items-center gap-1 rounded border border-ops-red/20 px-2 py-1 text-[10px] text-ops-red-400/70 hover:border-ops-red hover:text-ops-red" onClick={async () => {
                               if (await confirm({ title: `Remove drone sysid ${drone.sysid}?`, confirmLabel: "Remove" })) deleteMutation.mutate(drone.sysid);
                             }}>
                               <Trash2 size={11} /> Remove

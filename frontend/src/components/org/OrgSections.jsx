@@ -119,7 +119,7 @@ function UnitRow({ ctx, unit, onChanged }) {
       {ctx.canManage ? (
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-md border border-red-500/20 px-2 py-1 text-[10px] text-red-400/80 hover:border-ops-red hover:text-ops-red"
+          className="inline-flex items-center gap-1 rounded-md border border-ops-red/20 px-2 py-1 text-[10px] text-ops-red-400/80 hover:border-ops-red hover:text-ops-red"
           onClick={async () => {
             if (await confirm({ title: `Remove ${unit.name}?`, confirmLabel: "Remove" })) deleteMutation.mutate();
           }}
@@ -256,7 +256,7 @@ export function PeopleTab({ ctx, users, units, loading }) {
                   <UserCog size={11} /> Change role
                 </Button>
                 {Number(user.pending_devices) ? (
-                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  <span className="rounded-full border border-ops-amber/40 bg-ops-amber/10 px-2 py-0.5 text-[10px] font-bold text-ops-amber-300">
                     {plural(Number(user.pending_devices), "device")} waiting
                   </span>
                 ) : null}
@@ -275,7 +275,7 @@ export function PeopleTab({ ctx, users, units, loading }) {
             {ctx.canManage ? (
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-md border border-red-500/20 px-2 py-1 text-[10px] text-red-400/80 hover:border-ops-red hover:text-ops-red"
+                className="inline-flex items-center gap-1 rounded-md border border-ops-red/20 px-2 py-1 text-[10px] text-ops-red-400/80 hover:border-ops-red hover:text-ops-red"
                 onClick={async () => {
                   if (await confirm({ title: `Remove ${user.email}?`, confirmLabel: "Remove" })) removeMutation.mutate(user.id);
                 }}

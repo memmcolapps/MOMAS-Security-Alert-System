@@ -67,7 +67,7 @@ function Screen({ children }) {
 function Title({ icon: Icon, title, text }) {
   return (
     <div className="mb-5 flex flex-col items-center text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-ops-line bg-red-500/10 text-ops-red">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-ops-line bg-ops-red/10 text-ops-red">
         <Icon size={20} />
       </div>
       <h1 className="text-base font-bold text-neutral-100">{title}</h1>

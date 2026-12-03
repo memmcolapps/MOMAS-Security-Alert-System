@@ -545,7 +545,7 @@ export function GeofencesRoute() {
                               </Button>
                               {zone.points.length >= 3 ? (
                                 <button
-                                  className="flex-1 rounded-md bg-red-400 px-3 py-2 text-[10px] font-bold text-black hover:opacity-90"
+                                  className="flex-1 rounded-md bg-ops-red-400 px-3 py-2 text-[10px] font-bold text-black hover:opacity-90"
                                   onClick={() => setDrawing(false)}
                                   type="button"
                                 >
@@ -561,7 +561,7 @@ export function GeofencesRoute() {
                           <div className="flex flex-wrap gap-1">
                             {SIZES.map((size) => (
                               <button
-                                className={`rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-colors ${Number(zone.radius_m) === size.radius ? "border-red-400 bg-red-400 text-black" : "border-white/10 text-neutral-300 hover:border-white/25 hover:text-neutral-100"}`}
+                                className={`rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-colors ${Number(zone.radius_m) === size.radius ? "border-ops-red-400 bg-ops-red-400 text-black" : "border-white/10 text-neutral-300 hover:border-white/25 hover:text-neutral-100"}`}
                                 key={size.label}
                                 onClick={() => {
                                   updateZone({ radius_m: size.radius });
@@ -678,20 +678,20 @@ export function GeofencesRoute() {
               <footer className="border-t border-white/10 bg-black/40 p-3">
                 {summary ? <p className="mb-2 text-[11px] leading-relaxed text-neutral-300">{summary}</p> : null}
                 {error ? (
-                  <p className="mb-2 rounded border border-red-400/25 bg-red-500/[0.07] px-2 py-1.5 text-[10px] text-red-200">{error}</p>
+                  <p className="mb-2 rounded border border-ops-red-400/25 bg-ops-red/[0.07] px-2 py-1.5 text-[10px] text-ops-red-200">{error}</p>
                 ) : null}
                 {breachTotal ? (
-                  <label className="mb-2 flex cursor-pointer items-start gap-2 rounded border border-amber-400/25 bg-amber-400/[0.06] p-2 text-[10px] text-amber-200">
+                  <label className="mb-2 flex cursor-pointer items-start gap-2 rounded border border-ops-amber/25 bg-ops-amber/[0.06] p-2 text-[10px] text-ops-amber-200">
                     <input checked={quiet} className="mt-0.5" onChange={(event) => setQuiet(event.target.checked)} type="checkbox" />
                     <span>
                       Don&apos;t alarm for the {breachTotal} already on the wrong side.
-                      <span className="mt-0.5 block text-amber-100/60">They alarm normally the next time they cross.</span>
+                      <span className="mt-0.5 block text-ops-amber-100/60">They alarm normally the next time they cross.</span>
                     </span>
                   </label>
                 ) : null}
                 {!expanded.length ? <p className="mb-2 text-[10px] text-neutral-500">No one is watched yet. The zone will be saved without alarms.</p> : null}
                 <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-red-400 px-4 py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-40"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ops-red-400 px-4 py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-40"
                   disabled={saveMutation.isPending}
                   type="submit"
                 >
@@ -703,12 +703,12 @@ export function GeofencesRoute() {
           ) : (
             <>
               <header className="flex items-center gap-2 border-b border-white/10 px-3 py-2.5">
-                <MapPinned className="text-red-400" size={16} />
+                <MapPinned className="text-ops-red-400" size={16} />
                 <h1 className="text-[12px] font-bold text-neutral-100">Geofences</h1>
                 <span className="text-[10px] text-neutral-600">{zones.length}</span>
                 {canManage ? (
                   <button
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-red-400 px-2.5 py-1.5 text-[10px] font-bold text-black hover:opacity-90 active:opacity-80"
+                    className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-ops-red-400 px-2.5 py-1.5 text-[10px] font-bold text-black hover:opacity-90 active:opacity-80"
                     onClick={startNew}
                     type="button"
                   >
@@ -718,7 +718,7 @@ export function GeofencesRoute() {
               </header>
 
               {feedback ? (
-                <div className="flex items-start gap-2 border-b border-green-400/25 bg-green-400/[0.07] px-3 py-2 text-[10px] text-green-200" role="status">
+                <div className="flex items-start gap-2 border-b border-ops-green-400/25 bg-ops-green-400/[0.07] px-3 py-2 text-[10px] text-ops-green-200" role="status">
                   <span className="flex-1">{feedback}</span>
                   <button aria-label="Dismiss" className="opacity-60 hover:opacity-100" onClick={() => setFeedback(null)} type="button">
                     <X size={12} />

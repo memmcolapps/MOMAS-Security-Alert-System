@@ -185,8 +185,8 @@ export function AdminOrganizationsRoute() {
           <div
             className={`mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border px-4 py-3 text-xs ${
               createResult.warning
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                : "border-green-500/30 bg-green-500/10 text-ops-green"
+                ? "border-ops-amber/30 bg-ops-amber/10 text-ops-amber-200"
+                : "border-ops-green/30 bg-ops-green/10 text-ops-green"
             }`}
           >
             <div className="min-w-0">
@@ -244,7 +244,7 @@ export function AdminOrganizationsRoute() {
                 {MODULE_OPTIONS.map(([value, label]) => {
                   const checked = orgForm.modules.includes(value);
                   return (
-                    <label key={value} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-red-500/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
+                    <label key={value} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-ops-red/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
                       <input
                         type="checkbox"
                        
@@ -324,7 +324,7 @@ export function AdminOrganizationsRoute() {
                       {orgName.get(Number(radio.organization_id)) || "Open organization"}
                     </Link>
                   ) : (
-                    <span className="shrink-0 text-[11px] text-amber-300/90">Waiting for an organization</span>
+                    <span className="shrink-0 text-[11px] text-ops-amber-300/90">Waiting for an organization</span>
                   )}
                 </div>
               ))}
@@ -372,7 +372,7 @@ export function AdminOrganizationsRoute() {
                 <Num label="people" value={Number(org.user_count) || 0} />
                 <span className="flex min-w-0 flex-wrap gap-1">
                   {org.issues.map((issue) => (
-                    <span key={issue} className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200">
+                    <span key={issue} className="inline-flex items-center gap-1 rounded-full border border-ops-amber/25 bg-ops-amber/10 px-2 py-0.5 text-[10px] text-ops-amber-200">
                       <AlertTriangle size={10} /> {issue}
                     </span>
                   ))}
@@ -419,7 +419,7 @@ function WaitingRadios({ radios, organizations, canWrite }) {
   });
 
   return (
-    <section className="glass-panel mb-6 overflow-hidden rounded-lg border border-amber-400/20">
+    <section className="glass-panel mb-6 overflow-hidden rounded-lg border border-ops-amber/20">
       <div className="border-b border-white/10 px-4 py-3">
         <h2 className="text-[13px] font-bold text-neutral-100">Waiting for an organization · {radios.length}</h2>
         <p className="mt-0.5 text-[11px] text-neutral-500">These radios belong to no one yet. Give each to the organization that will use it.</p>

@@ -11,6 +11,10 @@ import { formatDateTime, formatDuration, formatTime } from "../lib/format";
 import { distanceMetres } from "../lib/geo";
 import { followTrack, newestPoint } from "../lib/radio-playback";
 import { replayPosition } from "../lib/radio-replay";
+import { COLORS } from "../lib/theme";
+
+const RED = COLORS.red.DEFAULT;
+const GREEN = COLORS.green.DEFAULT;
 
 // What a radio is doing, in the order an operator cares about it. One status
 // per radio drives its pin, the counts bar and the fleet list alike.
@@ -58,7 +62,7 @@ export function devicePopup(device, registry) {
   const name = row.name || `Device ${device.Uid}`;
   return `
     <div>
-      <div style="font-size:13px;font-weight:700;color:#00cc66;margin-bottom:5px">${escapeHtml(name)}</div>
+      <div style="font-size:13px;font-weight:700;color:${GREEN};margin-bottom:5px">${escapeHtml(name)}</div>
       <div style="font-size:11px;color:#ccc"><strong>UID:</strong> ${escapeHtml(device.Uid)}</div>
       <div style="font-size:11px;color:#ccc"><strong>Company:</strong> ${escapeHtml(row.company || "—")}</div>
       <div style="font-size:11px;color:#ccc"><strong>Operator:</strong> ${escapeHtml(row.operator || "—")}</div>
@@ -75,7 +79,7 @@ export function sosPopup(alert) {
   const radioId = !isGeofence || alert.asset_type === "radio" ? alert.device_id : null;
   return `
     <div>
-      <div style="font-size:13px;font-weight:700;color:${isGeofence ? LEVEL_STYLES[levelOf(alert)].dot : "#ff4444"};margin-bottom:5px">${isGeofence ? geofenceTitle(alert) : "SOS Alarm"}</div>
+      <div style="font-size:13px;font-weight:700;color:${isGeofence ? LEVEL_STYLES[levelOf(alert)].dot : RED};margin-bottom:5px">${isGeofence ? geofenceTitle(alert) : "SOS Alarm"}</div>
       ${isPersonAlarm(alert)
         ? `<div style="font-size:11px;color:#ccc"><strong>Person:</strong> ${escapeHtml(alert.asset_name || "—")}</div>
            <div style="font-size:11px;color:#ccc"><strong>Device:</strong> ${escapeHtml(alert.metadata?.device || "—")}</div>`
@@ -810,7 +814,7 @@ export function OperationsMap({
             [from.lat, from.lon],
             [to.lat, to.lon],
           ],
-          { color: alarmed ? "#ff4444" : "#00cc66", weight: 4, opacity: 0.15 + 0.75 * recency, lineCap: "round", interactive: false },
+          { color: alarmed ? RED : GREEN, weight: 4, opacity: 0.15 + 0.75 * recency, lineCap: "round", interactive: false },
         ).addTo(trailLayer);
       }
     }
@@ -874,7 +878,7 @@ export function OperationsMap({
             radius: 5,
             color: "#ffffff",
             weight: 1.5,
-            fillColor: "#00cc66",
+            fillColor: GREEN,
             fillOpacity: 0.35,
             opacity: 0.6,
             interactive: false,
@@ -1116,10 +1120,10 @@ export function OperationsMap({
         const origin = Number.isFinite(originLat) && Number.isFinite(originLon) ? [originLat, originLon] : null;
         const line = origin ? [origin, ...route] : route;
         if (line.length > 1) {
-          L.polyline(line, { color: "#ff4444", weight: 4, opacity: 0.8, lineCap: "round", interactive: false }).addTo(sosLayer);
+          L.polyline(line, { color: RED, weight: 4, opacity: 0.8, lineCap: "round", interactive: false }).addTo(sosLayer);
         }
         if (origin) {
-          L.circleMarker(origin, { radius: 7, color: "#ff4444", weight: 2.5, fillColor: "#ff4444", fillOpacity: 0.2 })
+          L.circleMarker(origin, { radius: 7, color: RED, weight: 2.5, fillColor: RED, fillOpacity: 0.2 })
             .bindTooltip(`SOS pressed here · ${escapeHtml(formatTime(alert.triggered_at))}`, {
               direction: "top",
               offset: [0, -6],
@@ -1200,16 +1204,16 @@ export function OperationsMap({
     const from = [followLine.from.lat, followLine.from.lon];
     const to = [followLine.to.lat, followLine.to.lon];
     L.polyline([from, to], {
-      color: "#ff4444",
+      color: RED,
       weight: 2.5,
       opacity: 0.9,
       dashArray: "9 7",
     }).addTo(followLayer);
     L.circleMarker(from, {
       radius: 6,
-      color: "#ff4444",
+      color: RED,
       weight: 2,
-      fillColor: "#ff4444",
+      fillColor: RED,
       fillOpacity: 0.55,
     })
       .bindTooltip("You", { direction: "top", offset: [0, -8] })

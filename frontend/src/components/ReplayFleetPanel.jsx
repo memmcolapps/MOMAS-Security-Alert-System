@@ -20,7 +20,7 @@ function StateLine({ radio, time }) {
   if (state.kind === "before") return <span className="text-neutral-500">Not reporting yet</span>;
   if (state.kind === "silent")
     return (
-      <span className="inline-flex items-center gap-1 text-amber-300/90">
+      <span className="inline-flex items-center gap-1 text-ops-amber-300/90">
         <WifiOff size={10} /> No signal for {formatDuration((time - state.since) / 1000)}
       </span>
     );
@@ -83,7 +83,7 @@ function Itinerary({ radio, time, onTime, onPan }) {
                   <MapPin size={10} className="text-neutral-500" /> Stop {stopNumber} · {formatDuration((entry.to - entry.from) / 1000)}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-amber-300/90">
+                <span className="inline-flex items-center gap-1 text-ops-amber-300/90">
                   <WifiOff size={10} /> No signal · {formatDuration((entry.to - entry.from) / 1000)}
                 </span>
               )}
@@ -210,7 +210,7 @@ export function ReplayFleetPanel({
               key={key}
               onClick={() => onWindow(key)}
               className={`rounded border px-2 py-0.5 text-[10.5px] font-bold ${
-                windowChoice === key ? "border-ops-red/60 bg-red-500/15 text-neutral-50" : "border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-100"
+                windowChoice === key ? "border-ops-red/60 bg-ops-red/15 text-neutral-50" : "border-white/10 text-neutral-400 hover:border-white/25 hover:text-neutral-100"
               }`}
             >
               {label}
@@ -235,7 +235,7 @@ export function ReplayFleetPanel({
 
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2 py-2">
         {loading ? <p className="px-1 py-3 text-neutral-500">Loading every radio's positions…</p> : null}
-        {error ? <p className="px-1 py-3 text-amber-300">{error}</p> : null}
+        {error ? <p className="px-1 py-3 text-ops-amber-300">{error}</p> : null}
         {fleet && !loading && !fleet.movers.length ? (
           <div className="px-1 py-3 text-neutral-400">
             <p className="font-bold text-neutral-200">No radio moved in this window.</p>
@@ -304,7 +304,7 @@ export function ReplayFleetPanel({
                     <div className="mt-2 flex gap-1.5 pl-1">
                       <button
                         onClick={() => onFollow(!follow)}
-                        className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-bold ${follow ? "border-ops-red/60 bg-red-500/15 text-neutral-50" : "border-white/10 text-neutral-400 hover:text-neutral-100"}`}
+                        className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10.5px] font-bold ${follow ? "border-ops-red/60 bg-ops-red/15 text-neutral-50" : "border-white/10 text-neutral-400 hover:text-neutral-100"}`}
                       >
                         <Crosshair size={11} /> {follow ? "Following" : "Follow on map"}
                       </button>

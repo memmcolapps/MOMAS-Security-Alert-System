@@ -44,12 +44,12 @@ export function TrackingStrip({ device, location, motion, paused, trailMinutes, 
         <Crosshair size={13} className="shrink-0" />
         <span className="truncate">Tracking {name}</span>
       </span>
-      <span className={stale || offline ? "text-amber-300" : "text-neutral-300"}>{status}</span>
+      <span className={stale || offline ? "text-ops-amber-300" : "text-neutral-300"}>{status}</span>
       {moving ? (
         <span className="tabular-nums text-neutral-100">
           {Number.isFinite(motion.speedMs) ? `${Math.round(motion.speedMs * 3.6)} km/h` : "—"}
           {compassPoint(motion.bearing, { points: 8 }) ? ` · ${compassPoint(motion.bearing, { points: 8 })}` : ""}
-          {motion.estimated ? <span className="text-amber-300"> · estimated, no new points</span> : null}
+          {motion.estimated ? <span className="text-ops-amber-300"> · estimated, no new points</span> : null}
         </span>
       ) : null}
       <span className="tabular-nums text-neutral-500">

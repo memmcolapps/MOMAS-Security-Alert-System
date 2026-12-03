@@ -13,7 +13,7 @@ export function FollowBar() {
   if (!target) return null;
 
   return (
-    <aside className="fixed inset-x-0 bottom-0 z-[1400] border-t border-ops-red/50 bg-[#0b0708]/95 px-4 py-2.5 backdrop-blur">
+    <aside className="fixed inset-x-0 bottom-0 z-[1400] border-t border-ops-red/50 bg-ops-surface/95 px-4 py-2.5 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <Navigation size={16} className="shrink-0 text-ops-red" />
@@ -39,7 +39,7 @@ export function FollowBar() {
             worse answer than a bearing. */}
         <p className="text-[10px] leading-tight text-neutral-500">
           {error ? (
-            <span className="text-amber-300">{error}</span>
+            <span className="text-ops-amber-300">{error}</span>
           ) : (
             <>
               Straight line{position?.accuracy_m ? ` · fix ±${Math.round(position.accuracy_m)} m` : ""}

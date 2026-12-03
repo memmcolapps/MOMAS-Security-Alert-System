@@ -7,9 +7,9 @@ import { formatDateTime, timeAgo } from "../../lib/format";
 // screen offers only what its viewer may do.
 
 const STATUS = {
-  approved: { label: "Approved", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300" },
-  pending: { label: "Waiting for approval", className: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
-  blocked: { label: "Blocked", className: "border-red-400/40 bg-red-500/10 text-red-300" },
+  approved: { label: "Approved", className: "border-ops-green-400/30 bg-ops-green-400/10 text-ops-green-300" },
+  pending: { label: "Waiting for approval", className: "border-ops-amber/40 bg-ops-amber/10 text-ops-amber-300" },
+  blocked: { label: "Blocked", className: "border-ops-red-400/40 bg-ops-red/10 text-ops-red-300" },
 };
 
 function DeviceIcon({ phone }) {
@@ -69,7 +69,7 @@ export function SessionRows({ sessions, actions, showPanic = false }) {
                 <span className="rounded-full bg-white/[0.08] px-1.5 text-[10px] text-neutral-300">This device</span>
               ) : null}
               {showPanic && session.duress ? (
-                <span className="rounded-full border border-red-400/50 bg-red-500/15 px-1.5 text-[10px] font-bold text-red-300">Panic sign-in</span>
+                <span className="rounded-full border border-ops-red-400/50 bg-ops-red/15 px-1.5 text-[10px] font-bold text-ops-red-300">Panic sign-in</span>
               ) : null}
               {session.locked_at ? <span className="rounded-full bg-white/[0.06] px-1.5 text-[10px] text-neutral-400">Locked</span> : null}
             </p>

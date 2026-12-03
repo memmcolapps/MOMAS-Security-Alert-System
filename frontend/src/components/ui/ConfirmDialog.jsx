@@ -68,7 +68,7 @@ function Dialog({ request, onAnswer }) {
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby={message ? "confirm-message" : undefined}
-        className="w-full max-w-sm rounded-xl border border-white/10 bg-[#0b0d0c]/95 p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-xl border border-white/10 bg-ops-surface/95 p-5 shadow-2xl"
       >
         <h2 id="confirm-title" className="text-sm font-bold text-neutral-100">{title}</h2>
         {message ? <p id="confirm-message" className="mt-2 text-[12px] leading-relaxed text-neutral-400">{message}</p> : null}

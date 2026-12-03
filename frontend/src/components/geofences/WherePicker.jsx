@@ -32,7 +32,7 @@ export function PlaceSearch({ onPick }) {
         />
       </div>
       {results.length ? (
-        <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-white/15 bg-[#0b0b0b]/95 py-1 shadow-xl backdrop-blur">
+        <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-white/15 bg-ops-surface/95 py-1 shadow-xl backdrop-blur">
           {results.map((place) => (
             <li key={`${place.name}-${place.state}`}>
               <button
@@ -211,7 +211,7 @@ export function WherePicker({ radios, aroundCount, onPlace, onDraw, onAround }) 
               <span className="block truncate text-[11px] font-bold text-neutral-200">{place.name}</span>
               <span className="block truncate text-[9px] text-neutral-500">{[place.kind, place.detail].filter(Boolean).join(" · ")}</span>
             </span>
-            {place.osm ? <span className="shrink-0 rounded bg-emerald-400/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">Has border</span> : null}
+            {place.osm ? <span className="shrink-0 rounded bg-ops-green-400/10 px-1.5 py-0.5 text-[9px] font-bold text-ops-green-300">Has border</span> : null}
           </button>
         ))}
 
@@ -235,7 +235,7 @@ export function WherePicker({ radios, aroundCount, onPlace, onDraw, onAround }) 
         ) : null}
       </div>
 
-      {problem ? <p className="mt-1.5 text-[10px] text-amber-300">{problem}</p> : null}
+      {problem ? <p className="mt-1.5 text-[10px] text-ops-amber-300">{problem}</p> : null}
 
       <div className="mt-3 flex items-center gap-2 text-[10px] text-neutral-600">
         <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />

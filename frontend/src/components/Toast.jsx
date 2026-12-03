@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const DISMISS_MS = { error: 8000, alert: 8000, success: 2600, info: 3200 };
 
 const TONES = {
-  error: { className: "border-ops-red/50 bg-red-500/15 text-red-200", Icon: XCircle },
+  error: { className: "border-ops-red/50 bg-ops-red/15 text-ops-red-200", Icon: XCircle },
   alert: { className: "border-yellow-500/40 bg-yellow-500/10 text-yellow-200", Icon: Zap },
   success: { className: "border-ops-green/40 bg-ops-green/10 text-ops-green", Icon: CheckCircle2 },
   info: { className: "border-white/10 bg-black/90 text-neutral-200", Icon: null },

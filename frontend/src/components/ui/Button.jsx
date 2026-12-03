@@ -34,22 +34,22 @@ const TONES = {
     red: "bg-ops-red text-black hover:opacity-90",
     green: "bg-ops-green text-black hover:opacity-90",
     sky: "bg-sky-400 text-black hover:opacity-90",
-    amber: "bg-amber-400 text-black hover:opacity-90",
+    amber: "bg-ops-amber text-black hover:opacity-90",
     neutral: "bg-white/[0.12] text-neutral-100 hover:bg-white/[0.18]",
   },
   outline: {
     neutral: "border border-white/15 text-neutral-200 hover:bg-white/[0.06] hover:border-white/25",
-    red: "border border-red-500/30 text-red-300 hover:bg-red-500/10 hover:border-ops-red",
+    red: "border border-ops-red/30 text-ops-red-300 hover:bg-ops-red/10 hover:border-ops-red",
     green: "border border-ops-green/40 text-ops-green hover:bg-ops-green/10",
     sky: "border border-sky-400/40 text-sky-300 hover:bg-sky-400/10",
-    amber: "border border-amber-400/40 text-amber-200 hover:bg-amber-400/10",
+    amber: "border border-ops-amber/40 text-ops-amber-200 hover:bg-ops-amber/10",
   },
   ghost: {
     neutral: "text-neutral-400 hover:bg-white/[0.08] hover:text-neutral-100",
-    red: "text-red-300 hover:bg-red-500/10 hover:text-ops-red",
+    red: "text-ops-red-300 hover:bg-ops-red/10 hover:text-ops-red",
     green: "text-ops-green hover:bg-ops-green/10",
     sky: "text-sky-300 hover:bg-sky-400/10",
-    amber: "text-amber-200 hover:bg-amber-400/10",
+    amber: "text-ops-amber-200 hover:bg-ops-amber/10",
   },
 };
 

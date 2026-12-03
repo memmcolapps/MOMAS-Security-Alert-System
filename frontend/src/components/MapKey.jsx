@@ -64,7 +64,7 @@ export function MapKey({
             key={key}
             onClick={() => onToggleLayer?.(key)}
             className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${
-              activeLayers[key] ? "border-ops-red/70 bg-ops-red/20 text-red-200" : "border-white/10 text-neutral-500 hover:text-neutral-200"
+              activeLayers[key] ? "border-ops-red/70 bg-ops-red/20 text-ops-red-200" : "border-white/10 text-neutral-500 hover:text-neutral-200"
             }`}
           >
             {label}

@@ -121,7 +121,7 @@ function NewChannelForm({ ctx, units, onDone }) {
         </Field>
       </div>
       {mutation.error ? <p className="mt-3 text-xs text-ops-red">{mutation.error.message}</p> : null}
-      {warning ? <p className="mt-3 text-xs text-amber-300/90">{warning}</p> : null}
+      {warning ? <p className="mt-3 text-xs text-ops-amber-300/90">{warning}</p> : null}
       <Button
         className="mt-4"
         type="submit"
@@ -280,7 +280,7 @@ export function ChannelPanel({ ctx, channel, devices, onClose }) {
                   <label className={`flex items-center gap-2 rounded px-2 py-1.5 text-[12px] ${editable ? "cursor-pointer hover:bg-white/[0.04]" : ""}`}>
                     <input
                       type="checkbox"
-                      className="accent-green-500"
+                      className="accent-ops-green"
                       checked={checked}
                       disabled={!editable}
                       onChange={() => toggleMutation.mutate({ deviceId: device.device_id, member: !checked })}
@@ -309,7 +309,7 @@ export function ChannelPanel({ ctx, channel, devices, onClose }) {
           </p>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-red-500/30 px-3 py-1.5 text-[11px] font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-ops-red/30 px-3 py-1.5 text-[11px] font-bold text-ops-red-300 hover:bg-ops-red/10 disabled:opacity-50"
             disabled={removeMutation.isPending}
             onClick={async () => {
               if (await confirm({ title: `Remove ${channel.name}?`, confirmLabel: "Remove channel" })) removeMutation.mutate();

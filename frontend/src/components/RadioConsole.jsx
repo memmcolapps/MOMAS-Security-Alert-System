@@ -191,7 +191,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
           </div>
         </section>
 
-        <section className="rounded-lg border border-green-500/25 bg-green-500/[0.04] p-3">
+        <section className="rounded-lg border border-ops-green/25 bg-ops-green/[0.04] p-3">
           <div className="flex items-start justify-between gap-3">
             <h3 className="flex items-center gap-2 text-xs font-bold text-neutral-100">
               <Radio size={14} className="text-ops-green" /> Private call
@@ -199,7 +199,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
             <span
               className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${
                 inCallWithThis && liveRadio.callState === "connected"
-                  ? "border-green-500/30 bg-green-500/10 text-ops-green"
+                  ? "border-ops-green/30 bg-ops-green/10 text-ops-green"
                   : "border-white/10 text-neutral-500"
               }`}
             >
@@ -208,7 +208,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
           </div>
 
           {liveRadio.error && liveRadio.mode !== "monitor" ? (
-            <p className="mt-2 rounded bg-red-500/10 px-2 py-1.5 text-[10px] text-red-300">{liveRadio.error}</p>
+            <p className="mt-2 rounded bg-ops-red/10 px-2 py-1.5 text-[10px] text-ops-red-300">{liveRadio.error}</p>
           ) : null}
           {inCallWithThis && liveRadio.speaker ? (
             <p className="mt-2 flex items-center gap-2 text-[10px] text-ops-green">
@@ -219,12 +219,12 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
 
           <div className="mt-3">
             {liveRadio.configured === false ? (
-              <button className="w-full rounded-md border border-red-500/20 px-3 py-2 text-[11px] text-red-300/70" disabled>
+              <button className="w-full rounded-md border border-ops-red/20 px-3 py-2 text-[11px] text-ops-red-300/70" disabled>
                 Live radio unavailable
               </button>
             ) : inCallWithOther ? (
               <div className="space-y-2">
-                <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-200">
+                <p className="rounded border border-ops-amber/25 bg-ops-amber/10 px-2 py-1.5 text-[10px] text-ops-amber-200">
                   In a call with {liveRadio.callDevice.name || liveRadio.callDevice.device_id}. End it before
                   calling this radio.
                 </p>
@@ -265,7 +265,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
               // keeping - you can still hear the handset - so say why the
               // talk button is gone rather than showing one that cannot work.
               <div className="space-y-2">
-                <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-200">
+                <p className="rounded border border-ops-amber/25 bg-ops-amber/10 px-2 py-1.5 text-[10px] text-ops-amber-200">
                   Listening only. {liveRadio.micBlocked}
                 </p>
                 <Button
@@ -284,8 +284,8 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                   title="Tap to talk and tap again to stop, or hold and let go. Space works too."
                   className={`flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-lg border text-xs font-black uppercase tracking-wider tabular-nums transition ${
                     isOnAir(liveRadio)
-                      ? "border-red-400 bg-red-500/25 text-red-200 shadow-[0_0_28px_rgba(239,68,68,0.18)]"
-                      : "border-green-500/40 bg-green-500/10 text-ops-green hover:bg-green-500/15"
+                      ? "border-ops-red-400 bg-ops-red/25 text-ops-red-200 shadow-[0_0_28px_rgba(239,68,68,0.18)]"
+                      : "border-ops-green/40 bg-ops-green/10 text-ops-green hover:bg-ops-green/15"
                   }`}
                 >
                   <Mic size={20} />
@@ -314,7 +314,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
             <SectionLabel as="h3" className="mb-2">Sent this session</SectionLabel>
             <div className="space-y-2">
               {sent.map((item) => (
-                <article className="ml-8 rounded-lg border border-green-500/20 bg-green-500/[0.07] px-3 py-2" key={item.id}>
+                <article className="ml-8 rounded-lg border border-ops-green/20 bg-ops-green/[0.07] px-3 py-2" key={item.id}>
                   <p className="text-xs text-neutral-200">{item.message}</p>
                   <p className="mt-1 text-right text-[9px] text-neutral-600">
                     {formatDateTime(item.sentAt, { year: false, seconds: true, empty: "Unknown time" })} · EPAIL Command
@@ -333,9 +333,9 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
           onChange={(event) => setDraft(event.target.value)}
           placeholder={`Message ${device.name || device.device_id}`}
         />
-        {notice ? <p className="mt-1.5 text-[10px] text-red-300">{notice}</p> : null}
+        {notice ? <p className="mt-1.5 text-[10px] text-ops-red-300">{notice}</p> : null}
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className={`text-[9px] ${draftBytes > 200 ? "text-red-400" : "text-neutral-600"}`}>
+          <span className={`text-[9px] ${draftBytes > 200 ? "text-ops-red-400" : "text-neutral-600"}`}>
             {draftBytes}/200 bytes
           </span>
           <Button
@@ -432,7 +432,7 @@ export function FloatingRadioCard({
       ref={cardRef}
       onPointerDown={onFocus}
       style={{ left: position.x, top: position.y, width: CARD_WIDTH, zIndex }}
-      className="radio-card fixed flex max-h-[min(560px,calc(100vh-96px))] flex-col overflow-hidden rounded-xl border border-green-500/25 bg-[#090d0b]/95 shadow-2xl backdrop-blur"
+      className="radio-card fixed flex max-h-[min(560px,calc(100vh-96px))] flex-col overflow-hidden rounded-xl border border-ops-green/25 bg-ops-surface/95 shadow-2xl backdrop-blur"
     >
       <header
         onPointerDown={startDrag}

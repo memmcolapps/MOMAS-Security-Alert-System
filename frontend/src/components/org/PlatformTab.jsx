@@ -152,7 +152,7 @@ function OverviewSection({ organization, onSaved, onDirtyChange }) {
           {MODULE_OPTIONS.map(([value, label]) => {
             const checked = draft.modules.includes(value);
             return (
-              <label key={value} className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-red-500/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
+              <label key={value} className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-ops-red/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
                 <input
                   type="checkbox"
                  
@@ -208,7 +208,7 @@ function SaveRow({
         <Save size={13} /> {mutation.isPending ? "Saving…" : label}
       </Button>
       {dirty ? (
-        <span className="text-[11px] text-amber-300">Unsaved changes</span>
+        <span className="text-[11px] text-ops-amber-300">Unsaved changes</span>
       ) : null}
       {mutation.error ? (
         <span className="text-xs text-ops-red">{mutation.error.message}</span>
@@ -290,7 +290,7 @@ function RadioSection({
           </p>
         ) : (
           <>
-            <p className="mt-1 max-w-2xl text-[11px] text-amber-200">
+            <p className="mt-1 max-w-2xl text-[11px] text-ops-amber-200">
               This organization has no company on the radio network, so it
               cannot hold channels or radios. This usually means the setup
               failed when the organization was created.
@@ -414,7 +414,7 @@ function DangerZone({ organization }) {
   if (!canOwn) return null;
 
   return (
-    <div className="mt-6 rounded-lg border border-red-500/30 bg-red-500/[0.04] p-4">
+    <div className="mt-6 rounded-lg border border-ops-red/30 bg-ops-red/[0.04] p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 text-[12px] font-bold text-ops-red">
@@ -442,7 +442,7 @@ function DangerZone({ organization }) {
       </div>
 
       {open ? (
-        <div className="mt-4 border-t border-red-500/20 pt-4">
+        <div className="mt-4 border-t border-ops-red/20 pt-4">
           {impactQuery.isLoading ? (
             <p className="text-[11px] text-neutral-500">
               Checking what this would remove…
@@ -507,7 +507,7 @@ function DangerZone({ organization }) {
                 />
               </ul>
               {radio?.company_id ? (
-                <p className="mt-3 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                <p className="mt-3 rounded border border-ops-amber/30 bg-ops-amber/10 px-3 py-2 text-[11px] text-ops-amber-200">
                   Radio network company {radio.company_id} is left in place —
                   the network is shared with other operators and keeps its
                   recordings. Retire it on the network itself if it is no longer
@@ -722,7 +722,7 @@ function PromotePanel({ organization }) {
         // The status change succeeded and the seat provisioning did not. Saying
         // so plainly matters: the company is live but short of seats, and the
         // Radio tab's top-up is the retry.
-        <p className="mt-2 flex items-center gap-2 text-[11px] text-amber-300">
+        <p className="mt-2 flex items-center gap-2 text-[11px] text-ops-amber-300">
           <AlertTriangle size={12} className="shrink-0" /> {result.warning}
         </p>
       ) : null}
@@ -815,7 +815,7 @@ function OnlineStatusPanel({ organization, devices, canWrite }) {
             : "Watcher off: tk4849 is in none of the channels, and a radio is online only while it is reporting."}
       </p>
       {!discovered && enabled && watcherOnly ? (
-        <p className="mt-1 text-[11px] text-amber-300/90">
+        <p className="mt-1 text-[11px] text-ops-amber-300/90">
           {watcherOnly} online radio{watcherOnly === 1 ? " is" : "s are"} not
           sending reports and would show offline with the watcher off.
         </p>

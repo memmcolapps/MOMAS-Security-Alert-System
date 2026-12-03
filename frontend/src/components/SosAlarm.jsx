@@ -252,7 +252,7 @@ export function SosAlarmBanner() {
         data-grid-avoid=""
         // One line at every width: the long sentence wrapped to three lines on
         // a phone and covered the page title.
-        className="fixed left-1/2 top-[calc(var(--ops-chrome)+8px)] z-[1200] inline-flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-400/50 bg-[#1a1408]/95 px-3 py-1.5 text-[11px] font-bold text-amber-300 shadow-lg backdrop-blur hover:bg-[#2a200c] active:bg-[#2a200c]"
+        className="fixed left-1/2 top-[calc(var(--ops-chrome)+8px)] z-[1200] inline-flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-ops-amber/50 bg-ops-amber-950/95 px-3 py-1.5 text-[11px] font-bold text-ops-amber-300 shadow-lg backdrop-blur hover:bg-ops-amber-900 active:bg-ops-amber-900"
       >
         <Volume2 size={13} className="shrink-0" />
         <span className="md:hidden">Alarm sound off · Tap to turn on</span>
@@ -279,8 +279,8 @@ function LevelDot({ alert }) {
 
 // The banner takes the colour of the loudest alarm in it.
 const BANNER_LOOK = {
-  red: { bar: "border-red-300 bg-red-700 text-white", blockedText: "text-red-700", answer: "bg-white text-red-700 hover:bg-white/90" },
-  amber: { bar: "border-amber-300 bg-amber-500 text-black", blockedText: "text-amber-700", answer: "bg-black text-amber-300 hover:bg-black/85" },
+  red: { bar: "border-ops-red-300 bg-ops-red-700 text-white", blockedText: "text-ops-red-700", answer: "bg-white text-ops-red-700 hover:bg-white/90" },
+  amber: { bar: "border-ops-amber-300 bg-ops-amber text-black", blockedText: "text-ops-amber-700", answer: "bg-black text-ops-amber-300 hover:bg-black/85" },
   yellow: { bar: "border-yellow-200 bg-yellow-300 text-black", blockedText: "text-yellow-800", answer: "bg-black text-yellow-200 hover:bg-black/85" },
 };
 

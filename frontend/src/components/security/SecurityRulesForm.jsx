@@ -72,7 +72,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
             {PHONE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
           {phoneCapped ? (
-            <span className="text-[10px] text-amber-300">
+            <span className="text-[10px] text-ops-amber-300">
               The platform allows {ceiling.phone_sign_in === "nobody" ? "nobody" : "only chosen people"} on phones, so that applies.
             </span>
           ) : null}
@@ -87,7 +87,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
               value={form[field.key]}
               onChange={(event) => set({ [field.key]: event.target.value.replace(/\D/g, "").slice(0, 4) })}
             />
-            <span className={`text-[10px] ${limitNote(field.key) ? "text-amber-300" : "text-neutral-600"}`}>
+            <span className={`text-[10px] ${limitNote(field.key) ? "text-ops-amber-300" : "text-neutral-600"}`}>
               {limitNote(field.key) || field.hint}
             </span>
           </label>
@@ -112,7 +112,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
           <Button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save rules"}
           </Button>
-          {saved ? <span className="text-[11px] text-emerald-300">Saved.</span> : null}
+          {saved ? <span className="text-[11px] text-ops-green-300">Saved.</span> : null}
           {error ? <span className="text-[11px] text-ops-red">{error}</span> : null}
         </div>
       ) : (

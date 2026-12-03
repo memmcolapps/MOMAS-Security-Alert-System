@@ -14,10 +14,10 @@ export function ConnectionBanner() {
 
   if (!online || !serverReachable) {
     return (
-      <div className="flex min-h-8 items-center gap-2 border-b border-ops-amber/40 bg-amber-500/15 px-4 py-1 text-[11px] text-amber-200 backdrop-blur">
+      <div className="flex min-h-8 items-center gap-2 border-b border-ops-amber/40 bg-ops-amber/15 px-4 py-1 text-[11px] text-ops-amber-200 backdrop-blur">
         <WifiOff size={13} className="shrink-0" />
         <span className="font-semibold">{online ? "Can't reach the EPAIL server." : "You're offline."}</span>
-        <span className="text-amber-200/80">
+        <span className="text-ops-amber-200/80">
           {lastSyncAt ? `Showing data from ${formatSmartTime(lastSyncAt)}. ` : ""}
           Alarms, tracking and live radio are paused until the connection is back.
         </span>

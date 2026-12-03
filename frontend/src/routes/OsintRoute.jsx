@@ -156,7 +156,7 @@ function TabButton({ active, icon: Icon, label, onClick, badge, pulse }) {
   return (
     <button
       className={`relative inline-flex items-center gap-1.5 rounded border px-3 py-1.5 transition ${
-        active ? "border-ops-red bg-red-500/10 text-ops-red" : "border-white/10 bg-white/[0.03] text-neutral-400 hover:text-neutral-100"
+        active ? "border-ops-red bg-ops-red/10 text-ops-red" : "border-white/10 bg-white/[0.03] text-neutral-400 hover:text-neutral-100"
       }`}
       onClick={onClick}
     >
@@ -250,7 +250,7 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
           <Field label="Notes"><textarea className="field-input h-16 resize-none" value={form.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> Enabled</label>
           <div className="flex gap-2">
-            <button disabled={pending || !form.name.trim() || !form.locator.trim()} className="inline-flex flex-1 items-center justify-center gap-2 rounded border border-ops-red bg-red-500/10 px-3 py-2 text-xs font-bold text-ops-red disabled:opacity-50" onClick={submit}>
+            <button disabled={pending || !form.name.trim() || !form.locator.trim()} className="inline-flex flex-1 items-center justify-center gap-2 rounded border border-ops-red bg-ops-red/10 px-3 py-2 text-xs font-bold text-ops-red disabled:opacity-50" onClick={submit}>
               <Plus size={13} /> {editingId ? "Update source" : "Save source"}
             </button>
             {editingId ? (
@@ -302,7 +302,7 @@ function ManagedSourceRow({ source, editing, onEdit, onDelete, pending }) {
       <span className={`shrink-0 rounded border px-2 py-0.5 text-[9px] uppercase ${source.enabled ? "border-ops-green/30 text-ops-green" : "border-white/10 text-neutral-500"}`}>{source.enabled ? "enabled" : "disabled"}</span>
       <Button variant="outline" size="xs" className="shrink-0" onClick={onEdit}>Edit</Button>
       {confirming ? (
-        <button disabled={pending} className="shrink-0 rounded border border-ops-red/50 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-300 disabled:opacity-40" onClick={onDelete}>Confirm</button>
+        <button disabled={pending} className="shrink-0 rounded border border-ops-red/50 bg-ops-red/15 px-2 py-1 text-[10px] font-bold text-ops-red-300 disabled:opacity-40" onClick={onDelete}>Confirm</button>
       ) : (
         <button disabled={pending} className="shrink-0 rounded p-2 text-neutral-500 hover:text-ops-red disabled:opacity-40" onClick={() => setConfirming(true)} aria-label="Delete source"><Trash2 size={14} /></button>
       )}

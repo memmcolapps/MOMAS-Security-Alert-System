@@ -108,7 +108,7 @@ export function ListenControl() {
           <div className="border-t border-white/10 p-1">
             {listening ? (
               <button
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10"
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-[11px] text-ops-red-300 hover:bg-ops-red/10"
                 onClick={() => { setView(null); radio.stopListening(); }}
               >
                 <Square size={11} /> Stop listening
@@ -228,14 +228,14 @@ export function LiveRadioBar() {
           <TalkButton
             kind="takeover"
             title={`Cut off ${radio.speaker.name || "the current talker"} and talk`}
-            className="inline-flex h-6 items-center gap-1 rounded border border-amber-400/50 px-2.5 font-bold text-amber-200 transition hover:bg-amber-500/15"
+            className="inline-flex h-6 items-center gap-1 rounded border border-ops-amber/50 px-2.5 font-bold text-ops-amber-200 transition hover:bg-ops-amber/15"
           >
             <Zap size={11} /> Cut in
           </TalkButton>
         ) : null}
 
         {connected && (listening || inCall) && radio.micBlocked ? (
-          <span className="text-amber-300/90">Listening only</span>
+          <span className="text-ops-amber-300/90">Listening only</span>
         ) : null}
 
         {inCall && radio.callDevice ? (
@@ -255,7 +255,7 @@ export function LiveRadioBar() {
         ) : null}
 
         {reconnecting ? (
-          <span className="text-amber-300/90">Connection to {radio.channel?.name} lost. Reconnecting…</span>
+          <span className="text-ops-amber-300/90">Connection to {radio.channel?.name} lost. Reconnecting…</span>
         ) : radio.speaker ? (
           <span className="flex items-center gap-1.5 text-ops-green">
             <Volume2 size={12} className="animate-pulse" /> {radio.speaker.name || `Radio ${radio.speaker.uid}`} speaking
@@ -265,11 +265,11 @@ export function LiveRadioBar() {
         ) : null}
 
         {radio.error && radio.busyBy ? (
-          <span className="text-amber-300/90">
+          <span className="text-ops-amber-300/90">
             Console in use by {radio.busyBy.operator}{radio.busyBy.division ? ` (${radio.busyBy.division})` : ""}
           </span>
         ) : radio.error ? (
-          <span className="truncate text-red-300/90">{radio.error}</span>
+          <span className="truncate text-ops-red-300/90">{radio.error}</span>
         ) : null}
 
         {listening ? (
@@ -284,12 +284,12 @@ export function LiveRadioBar() {
         ) : null}
 
         {sosPrompt ? (
-          <span className="ml-auto flex items-center gap-2 rounded border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-red-200">
+          <span className="ml-auto flex items-center gap-2 rounded border border-ops-red/40 bg-ops-red/15 px-2 py-0.5 text-ops-red-200">
             SOS in {sosPrompt.channel.name}{sosPrompt.deviceName ? ` · ${sosPrompt.deviceName}` : ""}
             <Button size="xs" onClick={switchToSos}>
               Switch channel
             </Button>
-            <button className="text-red-300/70 hover:text-red-200" onClick={() => setSosPrompt(null)} aria-label="Dismiss">
+            <button className="text-ops-red-300/70 hover:text-ops-red-200" onClick={() => setSosPrompt(null)} aria-label="Dismiss">
               <X size={11} />
             </button>
           </span>
@@ -314,7 +314,7 @@ function PhoneTalkButton({ radio, talking, secondsLeft, raised }) {
       aria-label={talkLabel(radio, secondsLeft)}
       className={`fixed right-4 z-[1150] flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-black tabular-nums shadow-2xl transition active:scale-95 ${
         raised ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom))]"
-      } ${talking ? "bg-ops-red text-black ring-4 ring-red-500/30" : waiting ? "bg-ops-green/60 text-black" : "bg-ops-green text-black"}`}
+      } ${talking ? "bg-ops-red text-black ring-4 ring-ops-red/30" : waiting ? "bg-ops-green/60 text-black" : "bg-ops-green text-black"}`}
     >
       <Mic size={24} />
       <span>{talking ? (secondsLeft != null ? `${secondsLeft}s` : "On air") : waiting ? "…" : "Talk"}</span>
@@ -398,7 +398,7 @@ function GroupCallPicker({ onClose, onCall }) {
             >
               <input
                 type="checkbox"
-                className="accent-green-500"
+                className="accent-ops-green"
                 checked={checked}
                 disabled={otherOrg}
                 onChange={() => toggle(device)}

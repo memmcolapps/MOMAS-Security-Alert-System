@@ -51,7 +51,7 @@ export function ZoneCard({ zone, index, canManage, onFocus, onEdit, onDelete }) 
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: zoneColour(zone) }} />
             <span className="truncate text-[12px] font-bold text-neutral-100">{zone.name}</span>
             {breached ? (
-              <span className="shrink-0 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[9px] font-bold text-red-300">
+              <span className="shrink-0 rounded-full bg-ops-red/15 px-1.5 py-0.5 text-[9px] font-bold text-ops-red-300">
                 {breached} {kind ? TRIGGER_LOOK[kind].breach : "in breach"}
               </span>
             ) : null}
@@ -77,7 +77,7 @@ export function ZoneCard({ zone, index, canManage, onFocus, onEdit, onDelete }) 
             <button aria-label={`Edit ${zone.name}`} className="rounded p-1.5 text-neutral-400 hover:bg-white/5 hover:text-neutral-100" onClick={onEdit} type="button">
               <Pencil size={13} />
             </button>
-            <button aria-label={`Delete ${zone.name}`} className="rounded p-1.5 text-neutral-400 hover:bg-red-500/10 hover:text-red-300" onClick={onDelete} type="button">
+            <button aria-label={`Delete ${zone.name}`} className="rounded p-1.5 text-neutral-400 hover:bg-ops-red/10 hover:text-ops-red-300" onClick={onDelete} type="button">
               <Trash2 size={13} />
             </button>
           </div>
@@ -99,7 +99,7 @@ export function ZoneCard({ zone, index, canManage, onFocus, onEdit, onDelete }) 
               <span className="truncate">
                 <span className="font-bold text-neutral-300">{targetsSummary(index, card.targets, 3)}</span> {TRIGGER_LABEL[card.trigger]}
               </span>
-              {card.outside ? <span className="ml-auto shrink-0 font-bold text-red-300">{card.outside}</span> : null}
+              {card.outside ? <span className="ml-auto shrink-0 font-bold text-ops-red-300">{card.outside}</span> : null}
             </li>
           ))}
         </ul>

@@ -3,9 +3,9 @@ import { cx } from "./cx";
 // A small status label: "Online", "Blocked", "3 new".
 const TONES = {
   neutral: "border-white/10 bg-white/[0.04] text-neutral-300",
-  red: "border-red-500/30 bg-red-500/10 text-red-300",
+  red: "border-ops-red/30 bg-ops-red/10 text-ops-red-300",
   green: "border-ops-green/30 bg-ops-green/10 text-ops-green",
-  amber: "border-amber-400/30 bg-amber-400/10 text-amber-200",
+  amber: "border-ops-amber/30 bg-ops-amber/10 text-ops-amber-200",
   sky: "border-sky-400/30 bg-sky-400/10 text-sky-300",
 };
 

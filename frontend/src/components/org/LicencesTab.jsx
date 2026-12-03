@@ -34,10 +34,10 @@ function nextExpiry(account, years) {
 
 function status(account) {
   const end = account.serviceEndsAt ? new Date(account.serviceEndsAt).getTime() : null;
-  if (!account.activated) return { key: "expired", label: "Not activated", tone: "text-amber-300 border-amber-400/30 bg-amber-400/10" };
-  if (!end || end <= Date.now()) return { key: "expired", label: "Expired", tone: "text-red-300 border-red-500/30 bg-red-500/10" };
+  if (!account.activated) return { key: "expired", label: "Not activated", tone: "text-ops-amber-300 border-ops-amber/30 bg-ops-amber/10" };
+  if (!end || end <= Date.now()) return { key: "expired", label: "Expired", tone: "text-ops-red-300 border-ops-red/30 bg-ops-red/10" };
   const days = Math.ceil((end - Date.now()) / DAY);
-  if (days <= SOON_DAYS) return { key: "soon", label: `${days} day${days === 1 ? "" : "s"} left`, tone: "text-amber-300 border-amber-400/30 bg-amber-400/10" };
+  if (days <= SOON_DAYS) return { key: "soon", label: `${days} day${days === 1 ? "" : "s"} left`, tone: "text-ops-amber-300 border-ops-amber/30 bg-ops-amber/10" };
   return { key: "active", label: "Active", tone: "text-neutral-400 border-white/10 bg-white/[0.03]" };
 }
 
@@ -152,13 +152,13 @@ export function LicencesTab({ orgId }) {
           saving={setCards.isPending}
           onSave={(value) => setCards.mutate(value)}
         />
-        <Stat label="Expired or off" value={counts.expired} tone={counts.expired ? "text-red-300" : ""} loading={licencesQuery.isLoading} />
-        <Stat label={`Ending in ${SOON_DAYS} days`} value={counts.soon} tone={counts.soon ? "text-amber-300" : ""} loading={licencesQuery.isLoading} />
+        <Stat label="Expired or off" value={counts.expired} tone={counts.expired ? "text-ops-red-300" : ""} loading={licencesQuery.isLoading} />
+        <Stat label={`Ending in ${SOON_DAYS} days`} value={counts.soon} tone={counts.soon ? "text-ops-amber-300" : ""} loading={licencesQuery.isLoading} />
         <Stat label="Accounts" value={accounts.length} hint={`${plural(counts.radios, "radio")} · ${plural(counts.dispatchers, "dispatcher")}`} loading={licencesQuery.isLoading} />
       </div>
 
       {error ? (
-        <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-200">{error.message}</p>
+        <p className="rounded-md border border-ops-red/30 bg-ops-red/10 px-3 py-2 text-[11px] text-ops-red-200">{error.message}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -291,7 +291,7 @@ function CardBalance({ value, loading, canEdit, saving, onSave }) {
           <button type="button" aria-label="Cancel" className="rounded p-1.5 text-neutral-500 hover:text-neutral-100" onClick={() => setDraft(null)}><X size={12} /></button>
         </form>
       ) : (
-        <p className={`mt-1 text-2xl font-bold ${value ? "text-neutral-100" : "text-red-300"}`}>{saving ? "…" : value}</p>
+        <p className={`mt-1 text-2xl font-bold ${value ? "text-neutral-100" : "text-ops-red-300"}`}>{saving ? "…" : value}</p>
       )}
       <p className="text-[10px] text-neutral-500">1 card adds 1 year</p>
     </div>
@@ -329,7 +329,7 @@ function RechargeBar({ count, cards, canOwn, pending, onClear, onRecharge }) {
           <select className="field-input !w-auto !py-1" value={years} onChange={(event) => setYears(Number(event.target.value))}>
             {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{plural(value, "year")} each</option>)}
           </select>
-          <span className={short ? "text-red-300" : "text-neutral-500"}>
+          <span className={short ? "text-ops-red-300" : "text-neutral-500"}>
             {short ? `Needs ${plural(cost, "card")}, only ${cards} left` : `Uses ${plural(cost, "card")} of ${cards}`}
           </span>
           <Button

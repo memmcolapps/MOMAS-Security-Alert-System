@@ -64,7 +64,7 @@ export function CallStrip() {
 
   const live = call.phase === "active";
   return (
-    <div className={`border-b border-white/10 ${live && !call.reconnecting ? "bg-emerald-950/80" : "bg-neutral-900/90"} backdrop-blur`}>
+    <div className={`border-b border-white/10 ${live && !call.reconnecting ? "bg-ops-green-950/80" : "bg-neutral-900/90"} backdrop-blur`}>
       <div className="flex h-9 items-center gap-3 px-3 text-[12px] md:px-4">
         <button
           type="button"

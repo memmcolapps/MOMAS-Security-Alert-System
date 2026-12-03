@@ -27,8 +27,8 @@ const ROLE_HELP = {
 };
 
 const ROLE_STYLE = {
-  admin: "border-ops-red/40 bg-red-500/10 text-ops-red",
-  ops: "border-amber-500/30 bg-amber-500/10 text-amber-200",
+  admin: "border-ops-red/40 bg-ops-red/10 text-ops-red",
+  ops: "border-ops-amber/30 bg-ops-amber/10 text-ops-amber-200",
   support: "border-white/15 bg-white/[0.05] text-neutral-300",
 };
 
@@ -106,7 +106,7 @@ export function PlatformStaffRoute() {
       </header>
 
       {error ? (
-        <div className="mb-5 rounded border border-ops-red/30 bg-red-500/10 px-3 py-2 text-xs text-ops-red">{error}</div>
+        <div className="mb-5 rounded border border-ops-red/30 bg-ops-red/10 px-3 py-2 text-xs text-ops-red">{error}</div>
       ) : null}
 
       {inviting ? (
@@ -221,7 +221,7 @@ export function PlatformStaffRoute() {
                     </td>
                     <td className="px-4 py-3 text-[11px] text-neutral-400">
                       {person.must_change_password ? (
-                        <span className="text-amber-200">Password not set yet</span>
+                        <span className="text-ops-amber-200">Password not set yet</span>
                       ) : (
                         person.status
                       )}
@@ -237,7 +237,7 @@ export function PlatformStaffRoute() {
                           onClick={() => setDevicesOf(person)}
                         >
                           <Smartphone size={12} /> Devices{Number(person.open_sessions) ? ` · ${person.open_sessions}` : ""}
-                          {Number(person.pending_devices) ? <span className="text-amber-300"> · {person.pending_devices} waiting</span> : null}
+                          {Number(person.pending_devices) ? <span className="text-ops-amber-300"> · {person.pending_devices} waiting</span> : null}
                         </button>
                       )}
                       {isMe ? (

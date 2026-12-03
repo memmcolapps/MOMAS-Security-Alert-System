@@ -83,7 +83,7 @@ export function ReplayPanel({ device, choice, onChoice, replay, loading, error, 
       </div>
 
       {loading ? <p className="py-2 text-neutral-500">Loading the radio's positions…</p> : null}
-      {error ? <p className="py-2 text-amber-300">{error}</p> : null}
+      {error ? <p className="py-2 text-ops-amber-300">{error}</p> : null}
       {empty ? <p className="py-2 text-neutral-500">No positions recorded for this radio in that window.</p> : null}
 
       {replay && !empty ? (

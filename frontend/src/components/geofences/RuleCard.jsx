@@ -56,7 +56,7 @@ export function TargetPicker({ rule, targets, onToggle }) {
         className={`flex w-full items-center gap-1.5 rounded-md border px-2.5 py-2 text-left text-[11px] font-bold transition-colors ${
           rule.targets.length
             ? "border-white/15 bg-white/[0.04] text-neutral-300 hover:bg-white/[0.08]"
-            : "border-red-400/40 bg-red-500/[0.06] text-red-200 hover:bg-red-500/10"
+            : "border-ops-red-400/40 bg-ops-red/[0.06] text-ops-red-200 hover:bg-ops-red/10"
         }`}
         onClick={() => setOpen((value) => !value)}
         type="button"
@@ -66,7 +66,7 @@ export function TargetPicker({ rule, targets, onToggle }) {
         <ChevronDown className="ml-auto shrink-0 text-neutral-500" size={12} />
       </button>
       {open ? (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-white/15 bg-[#0d0d0d] shadow-2xl">
+        <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-white/15 bg-ops-surface shadow-2xl">
           <div className="relative border-b border-white/10 p-2">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-600" size={12} />
             <input
@@ -92,7 +92,7 @@ export function TargetPicker({ rule, targets, onToggle }) {
                       type="button"
                     >
                       <span
-                        className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded border ${selected ? "border-red-400 bg-red-400 text-black" : "border-white/25"}`}
+                        className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded border ${selected ? "border-ops-red-400 bg-ops-red-400 text-black" : "border-white/25"}`}
                       >
                         {selected ? <Check size={10} strokeWidth={3} /> : null}
                       </span>
@@ -107,7 +107,7 @@ export function TargetPicker({ rule, targets, onToggle }) {
           </div>
           <div className="border-t border-white/10 p-2">
             <button
-              className="w-full rounded-md bg-red-400 px-3 py-1.5 text-[10px] font-bold text-black hover:opacity-90"
+              className="w-full rounded-md bg-ops-red-400 px-3 py-1.5 text-[10px] font-bold text-black hover:opacity-90"
               onClick={() => setOpen(false)}
               type="button"
             >
@@ -169,7 +169,7 @@ export function verdictText(rule, verdict) {
     parts.push(`${names}${breached.length > 2 ? ` +${breached.length - 2}` : ""} ${breachWord}${level}`);
   }
   if (summary.unknown) parts.push(`${summary.unknown} not reporting`);
-  return { tone: breached.length ? "text-amber-300" : "text-green-300", text: parts.join(" · ") };
+  return { tone: breached.length ? "text-ops-amber-300" : "text-ops-green-300", text: parts.join(" · ") };
 }
 
 /**
@@ -259,7 +259,7 @@ export function RuleCard({ rule, targets, index, verdict, focused, onFocus, onCh
       {removable ? (
         <div className="-mt-1 mb-1 flex justify-end">
           <button
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold text-neutral-600 hover:bg-red-500/10 hover:text-red-300"
+            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold text-neutral-600 hover:bg-ops-red/10 hover:text-ops-red-300"
             onClick={onRemove}
             type="button"
           >

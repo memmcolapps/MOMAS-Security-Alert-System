@@ -479,7 +479,7 @@ export function DevicesRoute() {
       </header>
 
       {formOpen ? (
-        <form className="glass-panel mb-7 rounded-lg border-green-500/30 p-5" onSubmit={submitForm}>
+        <form className="glass-panel mb-7 rounded-lg border-ops-green/30 p-5" onSubmit={submitForm}>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[13px] font-bold text-ops-green">{editingId ? "Edit device" : "Onboard a radio"}</h2>
             <button type="button" className="rounded p-1 text-neutral-500 hover:text-neutral-200" onClick={closeForm}>
@@ -671,7 +671,7 @@ export function DevicesRoute() {
         }
       />
 
-      <section className="glass-panel overflow-hidden rounded-lg border-green-500/25">
+      <section className="glass-panel overflow-hidden rounded-lg border-ops-green/25">
         {canSetType && selected.size ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-[12px]">
             <span className="font-bold text-neutral-200">{selected.size} selected</span>
@@ -699,7 +699,7 @@ export function DevicesRoute() {
         <div className="border-b border-white/10 px-4 py-3 text-[11px] text-neutral-500">
           {devicesQuery.isLoading ? "Loading..." : `${devices.length} device${devices.length === 1 ? "" : "s"} · ${activeCount} active`}
           {!devicesQuery.isLoading && orphanCount ? (
-            <span className="text-amber-300">
+            <span className="text-ops-amber-300">
               {" · "}{orphanCount} not on network
             </span>
           ) : null}
@@ -774,7 +774,7 @@ export function DevicesRoute() {
                           could tell there was anything to clean up. */}
                       {device.pocstars_orphaned ? (
                         <span
-                          className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[9px] font-bold text-amber-300"
+                          className="rounded-full border border-ops-amber/40 bg-ops-amber/10 px-2 py-0.5 text-[9px] font-bold text-ops-amber-300"
                           title={`Not listed by the radio network since ${formatDate(device.pocstars_missing_since)}. The handset was retired on the network, or re-registered under a new id.`}
                         >
                           Not on network
@@ -782,7 +782,7 @@ export function DevicesRoute() {
                       ) : (
                         <span className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
                           device.active && (!device.pocstars_managed || device.pocstars_online)
-                            ? "border-green-500/30 bg-green-500/10 text-ops-green"
+                            ? "border-ops-green/30 bg-ops-green/10 text-ops-green"
                             : "border-white/10 bg-white/5 text-neutral-500"
                         }`}>
                           {!device.active
@@ -808,8 +808,8 @@ export function DevicesRoute() {
                           <button
                             className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] ${
                               device.pocstars_orphaned
-                                ? "border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
-                                : "border-red-500/20 text-red-400/70 hover:border-ops-red hover:text-ops-red"
+                                ? "border-ops-amber/40 text-ops-amber-300 hover:bg-ops-amber/10"
+                                : "border-ops-red/20 text-ops-red-400/70 hover:border-ops-red hover:text-ops-red"
                             }`}
                             onClick={async () => {
                               // The orphan case is the safe one and says so: the
@@ -851,7 +851,7 @@ export function DevicesRoute() {
             className="fixed inset-x-0 bottom-0 top-20 z-[998] cursor-default bg-black/60"
             onClick={() => setSelectedRadio(null)}
           />
-          <aside className="fixed bottom-0 right-0 top-20 z-[999] flex w-full max-w-md flex-col border-l border-green-500/25 bg-[#090d0b] shadow-2xl">
+          <aside className="fixed bottom-0 right-0 top-20 z-[999] flex w-full max-w-md flex-col border-l border-ops-green/25 bg-ops-surface shadow-2xl">
             <header className="flex items-start justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-ops-green">Radio console</p>

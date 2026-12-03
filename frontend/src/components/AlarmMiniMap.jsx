@@ -2,6 +2,7 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 
 import { DARK_TILES } from "../lib/basemaps";
+import { COLORS } from "../lib/theme";
 
 /**
  * A static locator map for a single alarm. An alarm's most important fact is
@@ -9,7 +10,7 @@ import { DARK_TILES } from "../lib/basemaps";
  * to read coordinates. Panning and zooming stay available; scroll-wheel zoom is
  * off so scrolling the drawer never hijacks into the map.
  */
-export function AlarmMiniMap({ lat, lon, label, accent = "#ff4444" }) {
+export function AlarmMiniMap({ lat, lon, label, accent = COLORS.red.DEFAULT }) {
   const node = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);

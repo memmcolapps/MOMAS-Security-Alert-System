@@ -122,7 +122,7 @@ export function RadiosTab({ ctx, devices, channels, units, loading }) {
 }
 
 function ChannelChips({ channels = [] }) {
-  if (!channels.length) return <span className="text-[11px] text-amber-300/80">On no channel</span>;
+  if (!channels.length) return <span className="text-[11px] text-ops-amber-300/80">On no channel</span>;
   const first = channels.slice(0, 2);
   return (
     <span className="flex min-w-0 flex-wrap gap-1">
@@ -207,7 +207,7 @@ export function RadioPanel({ ctx, device, channels, units, onClose }) {
                   <label className={`flex items-center gap-2 rounded px-2 py-1.5 text-[12px] ${ctx.canManage ? "cursor-pointer hover:bg-white/[0.04]" : ""}`}>
                     <input
                       type="checkbox"
-                      className="accent-green-500"
+                      className="accent-ops-green"
                       checked={checked}
                       disabled={!ctx.canManage}
                       onChange={() => channelMutation.mutate({ channelId: channel.id, member: !checked })}

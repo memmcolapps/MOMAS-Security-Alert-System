@@ -37,6 +37,7 @@ import { geofenceDistance, geofenceTitle, isGeofenceAlarm, isPersonAlarm, LEVEL_
 import { isPlatformStaff } from "../lib/platform-roles";
 import { formatDateTime, formatDuration } from "../lib/format";
 import { useMe } from "../lib/use-me";
+import { COLORS } from "../lib/theme";
 import { Button } from "../components/ui";
 
 const FILTERS = [
@@ -72,15 +73,15 @@ const EVENT_LABELS = {
 };
 
 const LIFECYCLE = {
-  0: { label: "New", className: "border-red-400/50 bg-red-500/10 text-red-300" },
-  1: { label: "In progress", className: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
-  2: { label: "Resolved", className: "border-green-400/40 bg-green-400/10 text-green-300" },
+  0: { label: "New", className: "border-ops-red-400/50 bg-ops-red/10 text-ops-red-300" },
+  1: { label: "In progress", className: "border-ops-amber/40 bg-ops-amber/10 text-ops-amber-300" },
+  2: { label: "Resolved", className: "border-ops-green-400/40 bg-ops-green-400/10 text-ops-green-300" },
 };
 
 const ALARM_KINDS = {
-  person: { label: "Sign-in", icon: UserRound, className: "text-red-300" },
+  person: { label: "Sign-in", icon: UserRound, className: "text-ops-red-300" },
   geofence: { label: "Geofence", icon: MapPin, className: "text-sky-300" },
-  radio: { label: "Radio SOS", icon: RadioTower, className: "text-red-300" },
+  radio: { label: "Radio SOS", icon: RadioTower, className: "text-ops-red-300" },
 };
 
 /**
@@ -192,8 +193,8 @@ function elapsed(value, until = null, now = Date.now()) {
 function ageTone(alert, now) {
   if (Number(alert.status) === 2) return "text-neutral-500";
   const minutes = (now - new Date(alert.triggered_at).getTime()) / 60000;
-  if (minutes >= 60) return "text-red-300";
-  if (minutes >= 20) return "text-amber-300";
+  if (minutes >= 60) return "text-ops-red-300";
+  if (minutes >= 20) return "text-ops-amber-300";
   return "text-neutral-300";
 }
 
@@ -554,7 +555,7 @@ export function AlarmsRoute() {
     <main className="min-h-screen bg-ops-bg px-4 pb-10 pt-[calc(var(--ops-chrome)+2rem)] text-neutral-200 md:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-red-400">
+          <h1 className="flex items-center gap-2 text-xl font-bold text-ops-red-400">
             <Siren size={21} /> Alarm Operations
           </h1>
           <p className="mt-1 text-[11px] text-neutral-500">
@@ -562,7 +563,7 @@ export function AlarmsRoute() {
           </p>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-neutral-500">
-          <span className={`h-2 w-2 rounded-full ${feedConnected ? "bg-green-400" : "bg-neutral-600"}`} />
+          <span className={`h-2 w-2 rounded-full ${feedConnected ? "bg-ops-green-400" : "bg-neutral-600"}`} />
           {alarmsQuery.isFetching ? "Refreshing…" : feedConnected ? "Live feed connected" : "Live feed reconnecting…"}
           <button className="rounded p-1.5 hover:bg-white/5 hover:text-neutral-200" onClick={() => alarmsQuery.refetch()} title="Refresh alarms">
             <RefreshCw size={13} className={alarmsQuery.isFetching ? "animate-spin" : ""} />
@@ -571,11 +572,11 @@ export function AlarmsRoute() {
       </header>
 
       {alarmsQuery.data?.actionsConfigured === false ? (
-        <section className="mb-5 flex items-start gap-3 rounded-lg border border-amber-400/30 bg-amber-400/[0.07] px-4 py-3 text-[11px] text-amber-200">
+        <section className="mb-5 flex items-start gap-3 rounded-lg border border-ops-amber/30 bg-ops-amber/[0.07] px-4 py-3 text-[11px] text-ops-amber-200">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
           <div>
             <strong>Radio dispatch is not configured.</strong>
-            <p className="mt-0.5 text-amber-100/60">
+            <p className="mt-0.5 text-ops-amber-100/60">
               Radio alarms keep logging, but responding and resolving them stays disabled until an administrator finishes setup.
               Geofence alarms are unaffected.
             </p>
@@ -603,7 +604,7 @@ export function AlarmsRoute() {
           {FILTERS.map(([key, label]) => (
             <button
               className={`rounded-md border px-3 py-1.5 text-[10px] font-bold ${
-                filter === key ? "border-red-400 bg-red-500/15 text-red-300" : "border-white/10 text-neutral-500 hover:text-neutral-200"
+                filter === key ? "border-ops-red-400 bg-ops-red/15 text-ops-red-300" : "border-white/10 text-neutral-500 hover:text-neutral-200"
               }`}
               key={key}
               onClick={() => setFilter(key)}
@@ -645,7 +646,7 @@ export function AlarmsRoute() {
               const rowSync = radioSync(alert);
               return (
                 <button
-                  className={`grid w-full gap-3 border-b border-white/5 px-4 py-3 text-left hover:bg-white/[0.035] focus:bg-white/[0.06] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-red-400/60 md:grid-cols-[minmax(0,1.5fr)_110px_120px_90px_20px] lg:grid-cols-[minmax(190px,1.4fr)_120px_minmax(120px,0.8fr)_130px_130px_100px_24px] md:items-center ${
+                  className={`grid w-full gap-3 border-b border-white/5 px-4 py-3 text-left hover:bg-white/[0.035] focus:bg-white/[0.06] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ops-red-400/60 md:grid-cols-[minmax(0,1.5fr)_110px_120px_90px_20px] lg:grid-cols-[minmax(190px,1.4fr)_120px_minmax(120px,0.8fr)_130px_130px_100px_24px] md:items-center ${
                     String(selectedId) === String(alert.alert_key) ? "bg-white/[0.05]" : ""
                   }`}
                   key={alert.alert_key}
@@ -673,7 +674,7 @@ export function AlarmsRoute() {
                   <span>
                     <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-bold ${state.className}`}>{state.label}</span>
                     {rowSync ? (
-                      <span className={`mt-1 flex items-center gap-1 text-[8px] font-bold ${rowSync.state === "failed" ? "text-amber-300" : "text-blue-300"}`}>
+                      <span className={`mt-1 flex items-center gap-1 text-[8px] font-bold ${rowSync.state === "failed" ? "text-ops-amber-300" : "text-blue-300"}`}>
                         <AlertTriangle size={9} /> {rowSync.label}
                       </span>
                     ) : null}
@@ -686,8 +687,8 @@ export function AlarmsRoute() {
             })}
           </div>
         ) : filter === "open" && !isFiltered ? (
-          <div className="flex h-52 flex-col items-center justify-center text-center text-xs text-green-300/80">
-            <ShieldCheck size={28} className="mb-2 text-green-400/60" />
+          <div className="flex h-52 flex-col items-center justify-center text-center text-xs text-ops-green-300/80">
+            <ShieldCheck size={28} className="mb-2 text-ops-green-400/60" />
             All clear
             <span className="mt-1 text-[10px] text-neutral-600">No alarms are currently open.</span>
           </div>
@@ -705,7 +706,7 @@ export function AlarmsRoute() {
             ref={drawerRef}
             aria-label={`Alarm ${alarmReference(selected)}`}
             aria-modal="true"
-            className="h-full w-full max-w-lg overflow-y-auto border-l border-red-500/30 bg-[#080808] p-5 shadow-2xl"
+            className="h-full w-full max-w-lg overflow-y-auto border-l border-ops-red/30 bg-ops-surface p-5 shadow-2xl"
             role="dialog"
           >
             <div className="flex items-start justify-between gap-4">
@@ -732,7 +733,7 @@ export function AlarmsRoute() {
 
             {feedback ? (
               <div
-                className={`mt-4 rounded-md border px-3 py-2 text-[10px] ${feedback.type === "error" ? "border-red-400/40 bg-red-500/10 text-red-200" : "border-green-400/30 bg-green-400/10 text-green-200"}`}
+                className={`mt-4 rounded-md border px-3 py-2 text-[10px] ${feedback.type === "error" ? "border-ops-red-400/40 bg-ops-red/10 text-ops-red-200" : "border-ops-green-400/30 bg-ops-green-400/10 text-ops-green-200"}`}
                 role="status"
               >
                 {feedback.message}
@@ -742,7 +743,7 @@ export function AlarmsRoute() {
             {sync ? (
               <div
                 className={`mt-4 rounded-md border px-3 py-2 text-[10px] ${
-                  sync.state === "failed" ? "border-amber-400/40 bg-amber-400/[0.08] text-amber-200" : "border-blue-400/30 bg-blue-400/[0.08] text-blue-200"
+                  sync.state === "failed" ? "border-ops-amber/40 bg-ops-amber/[0.08] text-ops-amber-200" : "border-blue-400/30 bg-blue-400/[0.08] text-blue-200"
                 }`}
               >
                 <strong className="flex items-center gap-1.5">
@@ -803,7 +804,7 @@ export function AlarmsRoute() {
                     A radio SOS opens tracking instead: the person may still be moving. */}
                 {Number(selected.status) < 2 && selected.source !== "geofence" && selected.device_id ? (
                   <Link
-                    className="inline-flex items-center gap-1 rounded bg-red-500 px-2 py-1 text-[9px] font-bold text-white hover:bg-red-400"
+                    className="inline-flex items-center gap-1 rounded bg-ops-red px-2 py-1 text-[9px] font-bold text-white hover:bg-ops-red-400"
                     search={{ track: String(selected.device_id) }}
                     to="/"
                   >
@@ -823,7 +824,7 @@ export function AlarmsRoute() {
                 <>
                   <div className="mt-2">
                     <AlarmMiniMap
-                      accent={selected.source === "geofence" ? "#38bdf8" : "#ff4444"}
+                      accent={selected.source === "geofence" ? "#38bdf8" : COLORS.red.DEFAULT}
                       label={displayName(selected)}
                       lat={position.lat}
                       lon={position.lon}
@@ -841,10 +842,10 @@ export function AlarmsRoute() {
             </section>
 
             {selected.source !== "geofence" ? (
-              <section className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.025] p-3">
+              <section className="mt-3 rounded-lg border border-ops-green-400/20 bg-ops-green-400/[0.025] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="flex items-center gap-2 text-[10px] font-bold text-emerald-200">
+                    <h3 className="flex items-center gap-2 text-[10px] font-bold text-ops-green-200">
                       <Volume2 size={13} /> Radio traffic
                     </h3>
                     <p className="mt-1 text-[9px] text-neutral-600">
@@ -864,7 +865,7 @@ export function AlarmsRoute() {
                 {radioTrafficQuery.isLoading ? (
                   <p className="mt-3 text-[10px] text-neutral-600">Checking for radio traffic…</p>
                 ) : radioTrafficQuery.isError ? (
-                  <p className="mt-3 text-[10px] text-amber-300/80">{radioTrafficQuery.error.message}</p>
+                  <p className="mt-3 text-[10px] text-ops-amber-300/80">{radioTrafficQuery.error.message}</p>
                 ) : radioTrafficQuery.data?.recordings?.length ? (
                   <div className="mt-3 space-y-2">
                     {radioTrafficQuery.data.recordings.map((recording) => (
@@ -899,7 +900,7 @@ export function AlarmsRoute() {
             ) : null}
 
             {Number(selected.status) === 0 ? (
-              <section className="mt-5 rounded-lg border border-amber-400/20 bg-amber-400/[0.035] p-4">
+              <section className="mt-5 rounded-lg border border-ops-amber/20 bg-ops-amber/[0.035] p-4">
                 <label className="text-[10px] font-bold uppercase tracking-wide text-neutral-500" htmlFor="response-note">
                   Who is responding? <span className="font-normal normal-case tracking-normal text-neutral-600">(optional)</span>
                 </label>
@@ -941,7 +942,7 @@ export function AlarmsRoute() {
             ) : null}
 
             {Number(selected.status) === 1 ? (
-              <form className="mt-5 rounded-lg border border-green-400/20 bg-green-400/[0.035] p-4" onSubmit={submitResolution}>
+              <form className="mt-5 rounded-lg border border-ops-green-400/20 bg-ops-green-400/[0.035] p-4" onSubmit={submitResolution}>
                 <label className="text-[10px] font-bold uppercase tracking-wide text-neutral-500" htmlFor="resolution-note">Resolution outcome</label>
                 <QuickNotes options={RESOLUTION_NOTES} value={resolutionNote} onChange={setResolutionNote} />
                 <textarea
@@ -952,7 +953,7 @@ export function AlarmsRoute() {
                   placeholder="What was confirmed and how was the alarm resolved?"
                 />
                 <button
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md bg-green-400 px-4 py-2.5 text-xs font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md bg-ops-green-400 px-4 py-2.5 text-xs font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={actionsBlocked}
                   type="submit"
                 >
@@ -963,8 +964,8 @@ export function AlarmsRoute() {
             ) : null}
 
             {Number(selected.status) === 2 ? (
-              <section className="mt-5 rounded-lg border border-green-400/20 bg-green-400/[0.035] p-4">
-                <h3 className="text-[10px] font-bold uppercase tracking-wide text-green-300">Resolution outcome</h3>
+              <section className="mt-5 rounded-lg border border-ops-green-400/20 bg-ops-green-400/[0.035] p-4">
+                <h3 className="text-[10px] font-bold uppercase tracking-wide text-ops-green-300">Resolution outcome</h3>
                 <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-300">
                   {selected.resolution_note || "No outcome was recorded."}
                 </p>
@@ -998,7 +999,7 @@ export function AlarmsRoute() {
                   </form>
                 ) : (
                   <button
-                    className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-neutral-500 hover:text-amber-200"
+                    className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-neutral-500 hover:text-ops-amber-200"
                     onClick={() => setReopening(true)}
                     type="button"
                   >
@@ -1017,13 +1018,13 @@ export function AlarmsRoute() {
                   {(detailQuery.data?.events || []).map((event, index, events) => (
                     <div className="relative flex gap-3 pb-4" key={event.id}>
                       {index < events.length - 1 ? <span className="absolute left-[5px] top-3 h-full w-px bg-white/10" /> : null}
-                      <span className={`relative mt-1 h-[11px] w-[11px] shrink-0 rounded-full border ${event.event_type === "sync_failed" ? "border-amber-400 bg-amber-500/30" : "border-green-400/50 bg-green-500/20"}`} />
+                      <span className={`relative mt-1 h-[11px] w-[11px] shrink-0 rounded-full border ${event.event_type === "sync_failed" ? "border-ops-amber bg-ops-amber/30" : "border-ops-green-400/50 bg-ops-green/20"}`} />
                       <div>
                         <p className="text-[10px] font-bold text-neutral-300">{EVENT_LABELS[event.event_type] || event.event_type}</p>
                         <p className="mt-0.5 text-[9px] text-neutral-600">{formatDateTime(event.created_at)}{event.actor_name || event.actor_email ? ` · ${event.actor_name || event.actor_email}` : ""}</p>
                         {event.note ? <p className="mt-1 text-[10px] text-neutral-500">{event.note}</p> : null}
                         {event.event_type === "sync_failed" && event.metadata?.error ? (
-                          <p className="mt-1 text-[10px] text-amber-300/70">{event.metadata.error}</p>
+                          <p className="mt-1 text-[10px] text-ops-amber-300/70">{event.metadata.error}</p>
                         ) : null}
                         {isPlatformAdmin && event.metadata?.detail ? (
                           <p className="mt-1 break-all font-mono text-[9px] text-neutral-600">{event.metadata.detail}</p>

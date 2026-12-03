@@ -65,7 +65,7 @@ export function StatsRoute() {
 
       <div className="mt-8">
         {query.isError && !stats ? (
-          <div className="rounded border border-ops-red/30 bg-red-500/10 px-3 py-2 text-xs text-ops-red">
+          <div className="rounded border border-ops-red/30 bg-ops-red/10 px-3 py-2 text-xs text-ops-red">
             {query.error?.message || "The stats could not be loaded."}
           </div>
         ) : !stats ? (
@@ -335,7 +335,7 @@ function Servers() {
         Servers
       </h2>
       {query.isError && !data ? (
-        <div className="rounded border border-ops-red/30 bg-red-500/10 px-3 py-2 text-xs text-ops-red">
+        <div className="rounded border border-ops-red/30 bg-ops-red/10 px-3 py-2 text-xs text-ops-red">
           {query.error?.message || "Server status could not be loaded."}
         </div>
       ) : !data ? (
@@ -398,7 +398,7 @@ function worstState(states) {
 
 const STATE_STYLE = {
   up: { label: "Up", className: "text-ops-green", Icon: CheckCircle2 },
-  slow: { label: "Slow", className: "text-amber-300", Icon: AlertTriangle },
+  slow: { label: "Slow", className: "text-ops-amber-300", Icon: AlertTriangle },
   down: { label: "Down", className: "text-ops-red", Icon: XCircle },
   unknown: { label: "Checking", className: "text-neutral-500", Icon: Activity },
   off: { label: "Not set up", className: "text-neutral-500", Icon: CircleSlash },
@@ -455,7 +455,7 @@ function CheckRow({ check, slowMs }) {
       <div className="w-36 text-right">
         <div
           className={`text-sm font-bold tabular-nums ${
-            check.state === "slow" ? "text-amber-200" : down ? "text-ops-red" : "text-neutral-100"
+            check.state === "slow" ? "text-ops-amber-200" : down ? "text-ops-red" : "text-neutral-100"
           }`}
         >
           {off ? "–" : down ? "No answer" : ms(check.last_ms)}
@@ -481,7 +481,7 @@ function Spark({ values, slowMs }) {
         <span
           key={index}
           className={`w-[2px] shrink-0 rounded-[1px] ${
-            value === null ? "bg-ops-red" : value > slowMs ? "bg-amber-400" : ""
+            value === null ? "bg-ops-red" : value > slowMs ? "bg-ops-amber" : ""
           }`}
           style={{
             height: value === null ? "100%" : `${Math.max(8, (value / max) * 100)}%`,
@@ -505,7 +505,7 @@ function Tile({ label, value, hint, tone }) {
     <div className="rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3.5">
       <SectionLabel as="div">{label}</SectionLabel>
       <div className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-neutral-100 tabular-nums">{value}</div>
-      <div className={`mt-0.5 flex items-center gap-1 text-[11px] ${tone === "warn" ? "text-amber-200" : "text-neutral-500"}`}>
+      <div className={`mt-0.5 flex items-center gap-1 text-[11px] ${tone === "warn" ? "text-ops-amber-200" : "text-neutral-500"}`}>
         {tone === "warn" ? <AlertTriangle size={11} /> : null}
         {hint}
       </div>
@@ -541,7 +541,7 @@ function Mini({ label, value }) {
 function CheckIcon({ state }) {
   if (state === "ok") return <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-ops-green" aria-label="Pass" />;
   if (state === "bad") return <XCircle size={15} className="mt-0.5 shrink-0 text-ops-red" aria-label="Fail" />;
-  return <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-300" aria-label="Weak" />;
+  return <AlertTriangle size={15} className="mt-0.5 shrink-0 text-ops-amber-300" aria-label="Weak" />;
 }
 
 /** One thing that can fail: how often it worked, and whether it is up now. */
@@ -553,7 +553,7 @@ function LineRow({ line }) {
   // Below 99% is worth a look; below 95% is a problem. Shown as text and an
   // icon as well, so the colour is never the only signal.
   const level = rate === null ? "none" : rate >= 99 ? "ok" : rate >= 95 ? "warn" : "bad";
-  const barColor = { ok: "bg-ops-green", warn: "bg-amber-400", bad: "bg-ops-red", none: "bg-white/10" }[level];
+  const barColor = { ok: "bg-ops-green", warn: "bg-ops-amber", bad: "bg-ops-red", none: "bg-white/10" }[level];
 
   return (
     <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-white/5 px-4 py-3 last:border-0">
@@ -561,7 +561,7 @@ function LineRow({ line }) {
         <div className="flex items-center gap-2 text-xs font-bold text-neutral-200">
           {line.name}
           {down ? (
-            <span className="inline-flex items-center gap-1 rounded border border-ops-red/40 bg-red-500/10 px-1.5 py-px text-[9px] text-ops-red">
+            <span className="inline-flex items-center gap-1 rounded border border-ops-red/40 bg-ops-red/10 px-1.5 py-px text-[9px] text-ops-red">
               <XCircle size={9} /> Down now
             </span>
           ) : line.live === "up" ? (

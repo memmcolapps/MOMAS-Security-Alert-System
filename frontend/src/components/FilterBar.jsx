@@ -8,8 +8,8 @@ import { Search, X } from "lucide-react";
 const ACCENTS = {
   green: {
     focus: "focus-within:border-ops-green",
-    pill: "border-ops-green/50 bg-green-500/10 text-ops-green",
-    select: "border-ops-green/40 bg-green-500/10 text-ops-green",
+    pill: "border-ops-green/50 bg-ops-green/10 text-ops-green",
+    select: "border-ops-green/40 bg-ops-green/10 text-ops-green",
   },
   sky: {
     focus: "focus-within:border-sky-400",
@@ -85,7 +85,7 @@ export function FilterBar({
             }`}
           >
             {filter.options.map((option) => (
-              <option key={option.value} value={option.value} className="bg-[#111] text-neutral-200">
+              <option key={option.value} value={option.value} className="bg-ops-surface text-neutral-200">
                 {option.label}
               </option>
             ))}

@@ -17,7 +17,7 @@ export function SidePanel({ title, subtitle, onClose, children }) {
         onClick={onClose}
       />
       <aside
-        className="fixed bottom-0 right-0 z-[1050] flex w-full max-w-[440px] flex-col border-l border-white/10 bg-[#0b0d0c]/95 shadow-2xl backdrop-blur"
+        className="fixed bottom-0 right-0 z-[1050] flex w-full max-w-[440px] flex-col border-l border-white/10 bg-ops-surface/95 shadow-2xl backdrop-blur"
         style={{ top: "var(--ops-chrome, 80px)" }}
       >
         <header className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">

@@ -128,7 +128,7 @@ function NotFound() {
         </p>
         <Link
           to="/"
-          className="mt-5 inline-flex rounded-md border border-ops-line px-4 py-2 text-xs font-bold text-ops-red hover:bg-red-500/10"
+          className="mt-5 inline-flex rounded-md border border-ops-line px-4 py-2 text-xs font-bold text-ops-red hover:bg-ops-red/10"
         >
           Back to map
         </Link>

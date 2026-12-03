@@ -89,7 +89,7 @@ export function AppHeader() {
             {org.name}
           </span>
         ) : isAdmin ? (
-          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ops-red/40 bg-red-500/10 px-2.5 py-0.5 text-[10px] font-bold text-ops-red 2xl:inline-flex">
+          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ops-red/40 bg-ops-red/10 px-2.5 py-0.5 text-[10px] font-bold text-ops-red 2xl:inline-flex">
             {roleLabel}
           </span>
         ) : null}
