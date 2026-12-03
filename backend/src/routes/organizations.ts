@@ -534,6 +534,11 @@ setInterval(() => {
         + `${summary.radiosFound} radios (${summary.radiosCreated} new, ${summary.radiosMarkedInactive} gone), `
         + `${summary.groupsFound} groups, ${summary.channelsClaimed} channels claimed`,
       );
+      for (const conflict of summary.imeiConflicts) {
+        console.warn(
+          `[Radio] radio ${conflict.radioId} reports IMEI ${conflict.imei}, already held by device ${conflict.heldBy}; synced without it`,
+        );
+      }
       await db.createAuditLog({
         organization_id: null,
         actor_user_id: null,

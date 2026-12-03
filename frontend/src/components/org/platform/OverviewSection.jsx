@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { updateOrganizationAccess } from "../../../lib/api";
 import { MODULES, MODULE_OPTIONS } from "../../../lib/modules";

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Radio, RadioTower } from "lucide-react";
+import { AlertTriangle, RadioTower } from "lucide-react";
 import { useState } from "react";
 import { promoteOrganization } from "../../../lib/api";
 import { Field } from "../../ui";

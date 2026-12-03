@@ -124,12 +124,12 @@ export {
   getOrganizationCompanyId,
   organizationsSharingCompanyId,
   setOrganizationCompanyId,
-  syncPocstarsPlatformInventory,
   assignPocstarsGroupToOrganization,
   unassignPocstarsGroup,
   listPocstarsRegistry,
   listRadioNetwork,
 } from "./radio-network";
+export { syncPocstarsPlatformInventory } from "./inventory-sync";
 export {
   listDrones,
   upsertDrone,
