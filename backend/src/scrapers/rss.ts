@@ -2,14 +2,11 @@ import axios from "axios";
 import crypto from "node:crypto";
 import Parser from "rss-parser";
 import { classifyMany } from "../classifier";
-import { extractState, geocode, locateReport } from "../geocoder";
-import {
-  buildFingerprint,
-  fingerprintsMatch,
-} from "../classifier/fingerprint";
+import { locateReport } from "../geocoder";
 import * as db from "../db";
 import { ingestAndMatch } from "../osint/matcher";
 import { enrichCandidates, truncateAtSentence } from "./enrichment";
+import { mergeOrInsert } from "./ingest";
 import { stripHtml } from "./text";
 
 const parser = new Parser({
@@ -367,43 +364,16 @@ async function scrapeFeed(feed) {
 
     const date = chooseIncidentDate(result.date, item.isoDate, item.pubDate);
 
-    // Check for existing incident with matching fingerprint
-    const fp = buildFingerprint({ date, state, type, title, description });
-    const matches = await db.findMatchingIncidents({ date, state, type });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: feed.name,
-          source_url: sourceUrl,
-          fatalities,
-          victims,
-          verification_status: result.verification_status,
-        });
-        if (merged) {
-          await db.markSourceItemProcessed(external_id, {
-            status: "merged",
-            incident_id: existing.id,
-            content_text: newItems[i].contentText || null,
-          });
-          console.log(
-            `[RSS] Merged into existing incident #${existing.id}: ${title.slice(0, 60)}…`,
-          );
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
+    const outcome = await mergeOrInsert({
+      match: { date, state, type, title, description },
+      merge: {
+        source: feed.name,
+        source_url: sourceUrl,
+        fatalities,
+        victims,
+        verification_status: result.verification_status,
+      },
+      incident: {
         external_id,
         title: title.slice(0, 500),
         description: truncateAtSentence(description, 2000),
@@ -426,17 +396,25 @@ async function scrapeFeed(feed) {
         event_date_confirmed: Boolean(result.date),
         verification_status: result.verification_status || "unavailable",
         published_at: item.isoDate || item.pubDate || date,
+      },
+    });
+    if (outcome.status === "merged" && !outcome.linked) {
+      await db.markSourceItemProcessed(external_id, {
+        status: "merged",
+        incident_id: outcome.incidentId,
+        content_text: newItems[i].contentText || null,
       });
-
-      if (inserted) added++;
-      if (inserted) {
-        await db.markSourceItemProcessed(external_id, {
-          // Attached to another outlet's incident rather than creating one.
-          status: inserted.linked ? "linked" : "incident",
-          incident_id: inserted.id,
-          content_text: newItems[i].contentText || null,
-        });
-      }
+      console.log(
+        `[RSS] Merged into existing incident #${outcome.incidentId}: ${title.slice(0, 60)}…`,
+      );
+    } else if (outcome.incidentId) {
+      added++;
+      await db.markSourceItemProcessed(external_id, {
+        // Attached to another outlet's incident rather than creating one.
+        status: outcome.linked ? "linked" : "incident",
+        incident_id: outcome.incidentId,
+        content_text: newItems[i].contentText || null,
+      });
     }
   }
 

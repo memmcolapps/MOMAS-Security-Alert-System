@@ -1,10 +1,10 @@
 import axios from "axios";
 import { classifyMany } from "../classifier";
-import { extractState, geocode, locateReport } from "../geocoder";
 import { looksLikeSecurityIncident } from "../classifier/prefilter";
-import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
+import { persistIncident } from "./ingest";
 import { urlId } from "./text";
+import { daysAgoISO, delay } from "./timing";
 
 // Guardian API is free with no hard rate limit — run multiple focused queries.
 // Each targets a different incident type so results don't heavily overlap.
@@ -23,16 +23,6 @@ const QUERY_DELAY_MS = 1500; // polite pause between calls
 
 function isEnabled() {
   return !!process.env.GUARDIAN_API_KEY;
-}
-
-function daysAgoISO(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
-}
-
-function delay(ms) {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 async function fetchQuery(query, fromDate, apiKey) {
@@ -132,66 +122,22 @@ async function scrapeGuardian(daysBack = 2) {
       }
       if (!result.is_security_incident) continue;
 
-      const fullText = `${item.title} ${item.description}`;
-      // The classifier's own location first, as the other scrapers do; the
-      // article text only when it agrees with the state that location names.
-      const { geo, state } = locateReport({ locationText: result.location_text || "", fullText, title: item.title });
-      const incidentDate = result.date || item.date;
-
-      // Check for existing incident with matching fingerprint
-      const fp = buildFingerprint({ date: incidentDate, state, type: result.type, title: item.title, description: item.description });
-      const matches = await db.findMatchingIncidents({ date: incidentDate, state, type: result.type });
-
-      let merged = false;
-      for (const existing of matches) {
-        const existingFp = buildFingerprint({
-          date: existing.date.toISOString().slice(0, 10),
-          state: existing.state,
-          type: existing.type,
-          title: existing.title,
-          description: existing.description,
-        });
-        if (fingerprintsMatch(fp, existingFp)) {
-          merged = await db.mergeIntoIncident(existing.id, {
-            source: 'The Guardian',
-            source_url: item.source_url,
-            fatalities: result.fatalities,
-            victims: result.victims,
-            verification_status: result.verification_status,
-          });
-          if (merged) {
-            console.log(`[Guardian] Merged into existing incident #${existing.id}: ${item.title.slice(0, 60)}…`);
-          }
-          break;
-        }
-      }
-
-      if (!merged) {
-        const inserted = await db.insertIncident({
-          external_id: item.external_id,
-          title: item.title,
-          description: item.description.slice(0, 2000),
-          date: incidentDate,
-          location: geo
-            ? geo.matched.charAt(0).toUpperCase() + geo.matched.slice(1)
-            : state || 'Nigeria',
-          state,
-          lat: geo?.lat ?? null,
-          lon: geo?.lon ?? null,
-          type: result.type,
-          severity: result.severity,
-          fatalities: result.fatalities,
-          victims: result.victims,
-          source: 'The Guardian',
-          source_url: item.source_url,
-          source_type: 'guardian',
-          verified: 0,
-          claimed_location: result.location_text || null,
-          event_date_confirmed: Boolean(result.date),
-          verification_status: result.verification_status || 'unavailable',
-          published_at: item.date,
-        });
-        if (inserted) added++;
+      const outcome = await persistIncident({
+        result,
+        title: item.title,
+        description: item.description,
+        date: result.date || item.date,
+        external_id: item.external_id,
+        source: 'The Guardian',
+        source_url: item.source_url,
+        source_type: 'guardian',
+        published_at: item.date,
+      });
+      // Attached to another outlet's report of the same event counts as added;
+      // folded into a matching incident does not.
+      if (outcome.status === 'inserted' || outcome.linked) added++;
+      else if (outcome.status === 'merged') {
+        console.log(`[Guardian] Merged into existing incident #${outcome.incidentId}: ${item.title.slice(0, 60)}…`);
       }
     }
 

@@ -6,12 +6,8 @@
 
 import axios from "axios";
 import { classifyMany } from "../classifier";
-import { extractState, geocode, locateReport } from "../geocoder";
-import {
-  buildFingerprint,
-  fingerprintsMatch,
-} from "../classifier/fingerprint";
 import * as db from "../db";
+import { persistIncident } from "./ingest";
 import { stripHtml } from "./text";
 
 // NOTE: t.me/s/<handle> only works for channels with "Channel preview" enabled.
@@ -171,72 +167,24 @@ async function scrapeChannel(channel) {
       continue;
     }
 
-    const { type, fatalities, victims, severity } = result;
-    const fullText = `${title} ${description}`;
-
-    // Prefer the classifier's extracted location over first-match geocoding
-    // of the raw text (see rss.ts for rationale).
-    const locText = result.location_text || "";
-    const { geo, state } = locateReport({ locationText: locText, fullText, title });
-
     const date = result.date || msg.ts.toISOString().slice(0, 10);
-
-    // Fingerprint dedup against same-day, same-state, same-type
-    const fp = buildFingerprint({ date, state, type, title, description });
-    const matches = await db.findMatchingIncidents({ date, state, type });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: `Telegram @${msg.channel}`,
-          source_url: msg.url,
-          fatalities,
-          victims,
-          verification_status: result.verification_status,
-        });
-        if (merged) {
-          console.log(
-            `[Telegram] Merged into #${existing.id}: ${title.slice(0, 60)}…`,
-          );
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
-        external_id,
-        title: title.slice(0, 500),
-        description: description.slice(0, 2000),
-        date,
-        location: geo
-          ? geo.matched.charAt(0).toUpperCase() + geo.matched.slice(1)
-          : state || "Nigeria",
-        state,
-        lat: geo?.lat ?? null,
-        lon: geo?.lon ?? null,
-        type,
-        severity,
-        fatalities,
-        victims,
-        source: `Telegram @${msg.channel}`,
-        source_url: msg.url,
-        source_type: "telegram",
-        verified: 0,
-        claimed_location: result.location_text || null,
-        event_date_confirmed: Boolean(result.date),
-        verification_status: result.verification_status || "unavailable",
-        published_at: msg.ts,
-      });
-      if (inserted) added++;
+    const outcome = await persistIncident({
+      result,
+      title,
+      description,
+      date,
+      external_id,
+      source: `Telegram @${msg.channel}`,
+      source_url: msg.url,
+      source_type: "telegram",
+      published_at: msg.ts,
+    });
+    if (outcome.status === "merged" && !outcome.linked) {
+      console.log(
+        `[Telegram] Merged into #${outcome.incidentId}: ${title.slice(0, 60)}…`,
+      );
+    } else if (outcome.incidentId) {
+      added++;
     }
   }
 

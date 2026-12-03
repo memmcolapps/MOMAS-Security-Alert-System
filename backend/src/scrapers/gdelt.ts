@@ -1,11 +1,11 @@
 import axios from "axios";
 import { classifyMany } from "../classifier";
 import { geocode, extractState } from "../geocoder";
-import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
 import { distanceKm } from "../geo";
 import { ingestAndMatch } from "../osint/matcher";
 import { enrichCandidate } from "./enrichment";
+import { mergeOrInsert } from "./ingest";
 
 const GDELT_URL = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
@@ -435,43 +435,16 @@ async function scrapeGDELT(daysBack = 7) {
     const dateStr = result.date || firstEv.datePublished?.slice(0, 10) || new Date().toISOString().slice(0, 10);
     const { tier: confidenceTier } = computeIncidentConfidence(cluster);
 
-    // Check for existing incident with matching fingerprint
-    const fp = buildFingerprint({ date: dateStr, state, type, title, description });
-    const matches = await db.findMatchingIncidents({ date: dateStr, state, type });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: `GDELT (${firstEv.domain || 'unknown'})`,
-          source_url: allUrls[0],
-          fatalities,
-          victims,
-          verification_status: result.verification_status,
-        });
-        if (merged) {
-          await Promise.all(cluster.events.map((ev) =>
-            db.markSourceItemProcessed(buildGDELTExternalId(ev.url), {
-              status: 'merged',
-              incident_id: existing.id,
-              content_text: classifyItems[i].contentText || null,
-            }),
-          ));
-          console.log(`[GDELT] Merged into existing incident #${existing.id}: ${title.slice(0, 60)}…`);
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
+    const outcome = await mergeOrInsert({
+      match: { date: dateStr, state, type, title, description },
+      merge: {
+        source: `GDELT (${firstEv.domain || 'unknown'})`,
+        source_url: allUrls[0],
+        fatalities,
+        victims,
+        verification_status: result.verification_status,
+      },
+      incident: {
         external_id: buildGDELTExternalId(allUrls[0] || title),
         title: title.slice(0, 500),
         description: description.slice(0, 2000),
@@ -497,18 +470,26 @@ async function scrapeGDELT(daysBack = 7) {
           source: event.domain || 'unknown',
           source_url: event.url || null,
         })),
-      });
-
-      if (inserted) added++;
-      if (inserted) {
-        await Promise.all(cluster.events.map((ev) =>
-          db.markSourceItemProcessed(buildGDELTExternalId(ev.url), {
-            status: 'incident',
-            incident_id: inserted.id,
-            content_text: classifyItems[i].contentText || null,
-          }),
-        ));
-      }
+      },
+    });
+    if (outcome.status === 'merged' && !outcome.linked) {
+      await Promise.all(cluster.events.map((ev) =>
+        db.markSourceItemProcessed(buildGDELTExternalId(ev.url), {
+          status: 'merged',
+          incident_id: outcome.incidentId,
+          content_text: classifyItems[i].contentText || null,
+        }),
+      ));
+      console.log(`[GDELT] Merged into existing incident #${outcome.incidentId}: ${title.slice(0, 60)}…`);
+    } else if (outcome.incidentId) {
+      added++;
+      await Promise.all(cluster.events.map((ev) =>
+        db.markSourceItemProcessed(buildGDELTExternalId(ev.url), {
+          status: 'incident',
+          incident_id: outcome.incidentId,
+          content_text: classifyItems[i].contentText || null,
+        }),
+      ));
     }
   }
 

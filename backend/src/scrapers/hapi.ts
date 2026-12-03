@@ -1,8 +1,8 @@
 import axios from "axios";
 import { geocode } from "../geocoder";
-import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
 import { ingestAndMatch } from "../osint/matcher";
+import { mergeOrInsert } from "./ingest";
 
 const HAPI_BASE = 'https://hapi.humdata.org/api/v2';
 const APP_NAME = process.env.HAPI_APP_NAME || 'momas-security-alert';
@@ -237,46 +237,16 @@ async function fetchHAPI(daysBack = 30) {
   );
 
   for (const c of freshConflict) {
-    // Check for existing incident with matching fingerprint
-    const fp = buildFingerprint({
-      date: c.date,
-      state: c.state,
-      type: c.type,
-      title: c.title,
-      description: c.description,
-    });
-    const matches = await db.findMatchingIncidents({ date: c.date, state: c.state, type: c.type });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: 'HAPI (ACLED)',
-          source_url: 'https://hapi.humdata.org',
-          fatalities: c.fatalities,
-          victims: 0,
-          verification_status: 'structured',
-        });
-        if (merged) {
-          await db.markSourceItemProcessed(c.external_id, {
-            status: 'merged',
-            incident_id: existing.id,
-          });
-          console.log(`[HAPI] Merged into existing incident #${existing.id}: ${c.title.slice(0, 60)}…`);
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
+    const outcome = await mergeOrInsert({
+      match: { date: c.date, state: c.state, type: c.type, title: c.title, description: c.description },
+      merge: {
+        source: 'HAPI (ACLED)',
+        source_url: 'https://hapi.humdata.org',
+        fatalities: c.fatalities,
+        victims: 0,
+        verification_status: 'structured',
+      },
+      incident: {
         external_id: c.external_id,
         title: c.title.slice(0, 500),
         description: c.description.slice(0, 2000),
@@ -297,14 +267,20 @@ async function fetchHAPI(daysBack = 30) {
         event_date_confirmed: true,
         verification_status: 'structured',
         published_at: c.date,
+      },
+    });
+    if (outcome.status === 'merged' && !outcome.linked) {
+      await db.markSourceItemProcessed(c.external_id, {
+        status: 'merged',
+        incident_id: outcome.incidentId,
       });
-      if (inserted) {
-        added++;
-        await db.markSourceItemProcessed(c.external_id, {
-          status: 'incident',
-          incident_id: inserted.id,
-        });
-      }
+      console.log(`[HAPI] Merged into existing incident #${outcome.incidentId}: ${c.title.slice(0, 60)}…`);
+    } else if (outcome.incidentId) {
+      added++;
+      await db.markSourceItemProcessed(c.external_id, {
+        status: 'incident',
+        incident_id: outcome.incidentId,
+      });
     }
   }
 
@@ -359,46 +335,16 @@ async function fetchHAPI(daysBack = 30) {
   );
 
   for (const c of freshIdp) {
-    // Check for existing incident with matching fingerprint
-    const fp = buildFingerprint({
-      date: c.date,
-      state: c.state,
-      type: 'displacement',
-      title: c.title,
-      description: c.description,
-    });
-    const matches = await db.findMatchingIncidents({ date: c.date, state: c.state, type: 'displacement' });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: 'HAPI (IOM DTM)',
-          source_url: 'https://hapi.humdata.org',
-          fatalities: 0,
-          victims: Math.min(c.population, 4999),
-          verification_status: 'structured',
-        });
-        if (merged) {
-          await db.markSourceItemProcessed(c.external_id, {
-            status: 'merged',
-            incident_id: existing.id,
-          });
-          console.log(`[HAPI] Merged into existing incident #${existing.id}: ${c.title.slice(0, 60)}…`);
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
+    const outcome = await mergeOrInsert({
+      match: { date: c.date, state: c.state, type: 'displacement', title: c.title, description: c.description },
+      merge: {
+        source: 'HAPI (IOM DTM)',
+        source_url: 'https://hapi.humdata.org',
+        fatalities: 0,
+        victims: Math.min(c.population, 4999),
+        verification_status: 'structured',
+      },
+      incident: {
         external_id: c.external_id,
         title: c.title.slice(0, 500),
         description: c.description.slice(0, 2000),
@@ -419,14 +365,20 @@ async function fetchHAPI(daysBack = 30) {
         event_date_confirmed: true,
         verification_status: 'structured',
         published_at: c.date,
+      },
+    });
+    if (outcome.status === 'merged' && !outcome.linked) {
+      await db.markSourceItemProcessed(c.external_id, {
+        status: 'merged',
+        incident_id: outcome.incidentId,
       });
-      if (inserted) {
-        added++;
-        await db.markSourceItemProcessed(c.external_id, {
-          status: 'incident',
-          incident_id: inserted.id,
-        });
-      }
+      console.log(`[HAPI] Merged into existing incident #${outcome.incidentId}: ${c.title.slice(0, 60)}…`);
+    } else if (outcome.incidentId) {
+      added++;
+      await db.markSourceItemProcessed(c.external_id, {
+        status: 'incident',
+        incident_id: outcome.incidentId,
+      });
     }
   }
 

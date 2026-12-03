@@ -1,9 +1,9 @@
 import axios from "axios";
 import { classifyMany } from "../classifier";
 import { geocode, extractState } from "../geocoder";
-import { buildFingerprint, fingerprintsMatch } from "../classifier/fingerprint";
 import * as db from "../db";
 import { ingestAndMatch } from "../osint/matcher";
+import { mergeOrInsert } from "./ingest";
 
 const RELIEFWEB_URL = 'https://api.reliefweb.int/v2/reports';
 const APPNAME = process.env.RELIEFWEB_APPNAME || 'momas-security-alert';
@@ -213,41 +213,16 @@ async function scrapeReliefWeb(daysBack = 30) {
     const state = geo?.state || extractState(fullText) || null;
     const dateStr = result.date || ri.dateCreated.slice(0, 10);
 
-    // Check for existing incident with matching fingerprint
-    const fp = buildFingerprint({ date: dateStr, state, type, title: ri.title, description: ri.description });
-    const matches = await db.findMatchingIncidents({ date: dateStr, state, type });
-
-    let merged = false;
-    for (const existing of matches) {
-      const existingFp = buildFingerprint({
-        date: existing.date.toISOString().slice(0, 10),
-        state: existing.state,
-        type: existing.type,
-        title: existing.title,
-        description: existing.description,
-      });
-      if (fingerprintsMatch(fp, existingFp)) {
-        merged = await db.mergeIntoIncident(existing.id, {
-          source: ri.sourceName,
-          source_url: ri.sourceUrl,
-          fatalities,
-          victims,
-          verification_status: result.verification_status,
-        });
-        if (merged) {
-          await db.markSourceItemProcessed(external_id, {
-            status: 'merged',
-            incident_id: existing.id,
-            content_text: ri.contentText || null,
-          });
-          console.log(`[ReliefWeb] Merged into existing incident #${existing.id}: ${ri.title.slice(0, 60)}…`);
-        }
-        break;
-      }
-    }
-
-    if (!merged) {
-      const inserted = await db.insertIncident({
+    const outcome = await mergeOrInsert({
+      match: { date: dateStr, state, type, title: ri.title, description: ri.description },
+      merge: {
+        source: ri.sourceName,
+        source_url: ri.sourceUrl,
+        fatalities,
+        victims,
+        verification_status: result.verification_status,
+      },
+      incident: {
         external_id,
         title: ri.title.slice(0, 500),
         description: ri.description.slice(0, 2000),
@@ -268,16 +243,22 @@ async function scrapeReliefWeb(daysBack = 30) {
         event_date_confirmed: Boolean(result.date),
         verification_status: result.verification_status || 'unavailable',
         published_at: ri.dateCreated,
+      },
+    });
+    if (outcome.status === 'merged' && !outcome.linked) {
+      await db.markSourceItemProcessed(external_id, {
+        status: 'merged',
+        incident_id: outcome.incidentId,
+        content_text: ri.contentText || null,
       });
-
-      if (inserted) added++;
-      if (inserted) {
-        await db.markSourceItemProcessed(external_id, {
-          status: 'incident',
-          incident_id: inserted.id,
-          content_text: ri.contentText || null,
-        });
-      }
+      console.log(`[ReliefWeb] Merged into existing incident #${outcome.incidentId}: ${ri.title.slice(0, 60)}…`);
+    } else if (outcome.incidentId) {
+      added++;
+      await db.markSourceItemProcessed(external_id, {
+        status: 'incident',
+        incident_id: outcome.incidentId,
+        content_text: ri.contentText || null,
+      });
     }
   }
 
