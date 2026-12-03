@@ -5,7 +5,7 @@ import { geofenceDistance, geofenceTitle, isPersonAlarm, LEVEL_STYLES, levelOf, 
 import { formatDateTime } from "../../lib/format";
 import { COLORS } from "../../lib/theme";
 import { AlarmMiniMap } from "../AlarmMiniMap";
-import { Button } from "../ui";
+import { Badge, Button } from "../ui";
 import { alarmReference, coordinates, displayName, elapsed, lifecycle } from "./alarm-model";
 import { AlarmActions } from "./AlarmActions";
 import { AlarmActivity } from "./AlarmActivity";
@@ -69,7 +69,7 @@ export function AlarmDrawer({ selected, now, onClose: closeDrawer, actions, even
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-bold ${lifecycle(selected).className}`}>{lifecycle(selected).label}</span>
+              <Badge size="xs" tone={lifecycle(selected).tone}>{lifecycle(selected).label}</Badge>
               <KindTag alert={selected} size={11} />
               <span className="font-mono text-[9px] text-neutral-700">{alarmReference(selected)}</span>
             </div>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { approveReviewEvent, dismissReviewEvent, getReviewQueue } from "../lib/api";
 import { safeUrl } from "../lib/domain";
 import { formatDate, timeAgo } from "../lib/format";
-import { Button } from "./ui";
+import { Badge, Button } from "./ui";
 
 // Reasons a reviewer gives most often, so approving rarely needs typing. The
 // first fits an event several outlets carried and is chosen for those.
@@ -194,9 +194,9 @@ export function ReviewByEvent({ notify }) {
               {event.blockers.length ? (
                 <div className="mt-2 flex flex-wrap gap-1">
                   {event.blockers.map((blocker) => (
-                    <span key={blocker} className="rounded border border-orange-500/25 bg-orange-500/[0.06] px-1.5 py-0.5 text-[10px] text-orange-200/90">
+                    <Badge key={blocker} tone="amber">
                       {blocker}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               ) : null}

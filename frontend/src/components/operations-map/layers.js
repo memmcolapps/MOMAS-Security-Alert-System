@@ -6,6 +6,26 @@ import { DRONE_SVG, RADIO_GLYPH, assetClusterGroup } from "./markers";
 
 export const NIGERIA_BOUNDS = L.latLngBounds([4.3, 2.7], [13.9, 14.7]);
 
+// leaflet.heat 0.2 breaks when the heatmap is switched off: a redraw it had
+// already queued, or new incidents arriving while it is off, reach for the
+// map it has left. Skip redraws while off; switching it back on draws the
+// latest points anyway.
+L.HeatLayer.include({
+  redraw() {
+    if (this._heat && this._map && !this._frame && !this._map._animating) {
+      this._frame = L.Util.requestAnimFrame(this._redraw, this);
+    }
+    return this;
+  },
+  onRemove(map) {
+    L.Util.cancelAnimFrame(this._frame);
+    this._frame = null;
+    map.getPanes().overlayPane.removeChild(this._canvas);
+    map.off("moveend", this._reset, this);
+    if (map.options.zoomAnimation) map.off("zoomanim", this._animateZoom, this);
+  },
+});
+
 /** Creates every layer, adds the ones shown from the start, and returns them all. */
 export function createOperationsLayers(map) {
   const incidentLayer = L.markerClusterGroup({ maxClusterRadius: 46 });

@@ -5,6 +5,7 @@ import { formatDistance } from "../../lib/geo";
 import { insideZone, metresBetween } from "../../lib/fence-placement";
 import { zoneColour } from "../../lib/zone-colours";
 import { TRIGGER_LABEL, TRIGGER_LOOK, cardsFromRules, savedKey, targetsSummary, zoneKind } from "./zone-model";
+import { Badge } from "../ui";
 
 /** "Covers Barnawa, about 1.2 km across. 8 radios inside now." */
 export function zoneSummary(zone, ready, where, radios) {
@@ -51,9 +52,9 @@ export function ZoneCard({ zone, index, canManage, onFocus, onEdit, onDelete }) 
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: zoneColour(zone) }} />
             <span className="truncate text-[12px] font-bold text-neutral-100">{zone.name}</span>
             {breached ? (
-              <span className="shrink-0 rounded-full bg-ops-red/15 px-1.5 py-0.5 text-[9px] font-bold text-ops-red-300">
+              <Badge size="xs" tone="red">
                 {breached} {kind ? TRIGGER_LOOK[kind].breach : "in breach"}
-              </span>
+              </Badge>
             ) : null}
           </span>
           {kinds.length ? (
@@ -61,9 +62,9 @@ export function ZoneCard({ zone, index, canManage, onFocus, onEdit, onDelete }) 
               {kinds.map((trigger) => {
                 const look = TRIGGER_LOOK[trigger];
                 return (
-                  <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${look.chip}`} key={trigger}>
+                  <Badge size="xs" tone={look.badge} key={trigger}>
                     <look.Icon size={9} /> {look.zone}
-                  </span>
+                  </Badge>
                 );
               })}
             </span>

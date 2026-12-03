@@ -3,7 +3,7 @@ import { Activity, AlertTriangle, CheckCircle2, CircleSlash, ShieldCheck, XCircl
 import { useEffect, useState } from "react";
 import { getPlatformStats, getServerStatus, pingServer } from "../lib/api";
 import { formatDate, formatDateTime, formatDuration, formatTime, timeAgo } from "../lib/format";
-import { Card, Empty, SectionLabel, SegmentedControl } from "../components/ui";
+import { Badge, Card, Empty, SectionLabel, SegmentedControl } from "../components/ui";
 
 const RANGES = [
   { id: "24h", label: "24 hours" },
@@ -561,9 +561,9 @@ function LineRow({ line }) {
         <div className="flex items-center gap-2 text-xs font-bold text-neutral-200">
           {line.name}
           {down ? (
-            <span className="inline-flex items-center gap-1 rounded border border-ops-red/40 bg-ops-red/10 px-1.5 py-px text-[9px] text-ops-red">
+            <Badge size="xs" tone="red">
               <XCircle size={9} /> Down now
-            </span>
+            </Badge>
           ) : line.live === "up" ? (
             <span className="inline-flex items-center gap-1 text-[9px] font-bold text-ops-green">
               <ShieldCheck size={9} /> Up

@@ -15,7 +15,7 @@ import {
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
 import { formatDate } from "../lib/format";
 import { useMe } from "../lib/use-me";
-import { Button, Field, Muted, useConfirm } from "../components/ui";
+import { Badge, Button, Field, Muted, useConfirm } from "../components/ui";
 
 const emptyForm = {
   sysid: "",
@@ -389,9 +389,9 @@ export function DronesRoute() {
                       <td data-label="Operator" className="px-4 py-3">{drone.operator || <Muted />}</td>
                       <td data-label="Live" className="px-4 py-3">
                         {liveState?.online ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[9px] font-bold text-sky-400">
+                          <Badge size="xs" tone="sky" className="gap-1.5">
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" /> LIVE
-                          </span>
+                          </Badge>
                         ) : liveState ? (
                           <span className="text-[10px] text-neutral-500">{liveState.age_sec}s ago</span>
                         ) : (
@@ -399,9 +399,9 @@ export function DronesRoute() {
                         )}
                       </td>
                       <td data-label="Status" className="px-4 py-3">
-                        <span className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${drone.active ? "border-sky-500/30 bg-sky-500/10 text-sky-400" : "border-white/10 bg-white/5 text-neutral-500"}`}>
+                        <Badge size="xs" tone={drone.active ? "sky" : "muted"}>
                           {drone.active ? "Active" : "Inactive"}
-                        </span>
+                        </Badge>
                       </td>
                       <td data-label="Added" className="px-4 py-3 text-[11px] text-neutral-600">{formatDate(drone.created_at)}</td>
                       <td data-card="actions" className="px-4 py-3">

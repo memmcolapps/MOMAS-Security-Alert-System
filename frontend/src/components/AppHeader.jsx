@@ -9,6 +9,7 @@ import { useMe } from "../lib/use-me";
 import { ListenControl } from "./LiveRadioBar";
 import { CallsButton } from "./calls/CallsMenu";
 import { LocationStatus } from "./LocationStatus";
+import { Badge } from "./ui";
 
 export function AppHeader() {
   const navigate = useNavigate();
@@ -84,14 +85,14 @@ export function AppHeader() {
         </Link>
 
         {org ? (
-          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-bold text-neutral-300 2xl:inline-flex">
+          <Badge className="hidden gap-2 whitespace-nowrap 2xl:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-ops-green" />
             {org.name}
-          </span>
+          </Badge>
         ) : isAdmin ? (
-          <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ops-red/40 bg-ops-red/10 px-2.5 py-0.5 text-[10px] font-bold text-ops-red 2xl:inline-flex">
+          <Badge tone="red" className="hidden whitespace-nowrap 2xl:inline-flex">
             {roleLabel}
-          </span>
+          </Badge>
         ) : null}
 
         {/* Labels need ~1,100px with every item showing. Below 1,180px the

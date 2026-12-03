@@ -2,7 +2,7 @@ import { MessageSquare, Radio, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { deviceTypeLabel } from "../../lib/domain";
 import { formatDate } from "../../lib/format";
-import { Button, Muted } from "../ui";
+import { Badge, Button, Muted } from "../ui";
 import { OperatorCell } from "./OperatorCell";
 
 /**
@@ -118,9 +118,9 @@ export function DeviceTable({
                     {(device.channels || []).length ? (
                       <div className="flex flex-wrap gap-1">
                         {device.channels.map((channel) => (
-                          <span key={channel.id} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-neutral-300">
+                          <Badge key={channel.id}>
                             {channel.name}
-                          </span>
+                          </Badge>
                         ))}
                       </div>
                     ) : <span className="text-neutral-700">No channel</span>}
@@ -139,24 +139,21 @@ export function DeviceTable({
                         from a handset that is merely switched off, so nobody
                         could tell there was anything to clean up. */}
                     {device.pocstars_orphaned ? (
-                      <span
-                        className="rounded-full border border-ops-amber/40 bg-ops-amber/10 px-2 py-0.5 text-[9px] font-bold text-ops-amber-300"
+                      <Badge
+                        size="xs"
+                        tone="amber"
                         title={`Not listed by the radio network since ${formatDate(device.pocstars_missing_since)}. The handset was retired on the network, or re-registered under a new id.`}
                       >
                         Not on network
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
-                        device.active && (!device.pocstars_managed || device.pocstars_online)
-                          ? "border-ops-green/30 bg-ops-green/10 text-ops-green"
-                          : "border-white/10 bg-white/5 text-neutral-500"
-                      }`}>
+                      <Badge size="xs" tone={device.active && (!device.pocstars_managed || device.pocstars_online) ? "green" : "muted"}>
                         {!device.active
                           ? "Inactive"
                           : device.pocstars_managed
                             ? (device.pocstars_online ? "Online" : "Offline")
                             : "Active"}
-                      </span>
+                      </Badge>
                     )}
                   </td>
                   <td data-label="Added" className="px-4 py-3 text-[11px] text-neutral-600">{formatDate(device.created_at)}</td>

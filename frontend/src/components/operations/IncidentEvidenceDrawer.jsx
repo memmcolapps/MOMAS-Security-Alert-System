@@ -2,7 +2,7 @@ import { Download, ExternalLink, FileSearch, RefreshCw, X } from "lucide-react";
 import { getIncidentReport } from "../../lib/api";
 import { safeUrl } from "../../lib/domain";
 import { relativeDay } from "../../lib/format";
-import { Button } from "../ui";
+import { Badge, Button } from "../ui";
 
 async function downloadIncidentReport(incidentId) {
   const result = await getIncidentReport(incidentId);
@@ -90,9 +90,9 @@ export function IncidentEvidenceDrawer({ incident, evidence, loading, onClose })
           evidence.map((item) => (
             <article className="mb-3 rounded border border-white/10 bg-black/25 p-3" key={item.id}>
               <div className="mb-1 flex items-start gap-2">
-                <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-bold text-neutral-400">
+                <Badge size="xs" tone="muted">
                   {item.status}
-                </span>
+                </Badge>
                 <h3 className="line-clamp-2 flex-1 text-[11px] font-bold leading-snug text-neutral-200">
                   {item.title || "Untitled evidence"}
                 </h3>

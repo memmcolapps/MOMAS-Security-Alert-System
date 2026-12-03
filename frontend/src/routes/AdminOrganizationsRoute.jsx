@@ -13,7 +13,7 @@ import { NIGERIAN_STATES } from "../lib/domain";
 import { MODULES, MODULE_OPTIONS } from "../lib/modules";
 import { isPlatformOperator } from "../lib/platform-roles";
 import { useMe } from "../lib/use-me";
-import { Button, Field, SectionLabel } from "../components/ui";
+import { Badge, Button, Field, SectionLabel } from "../components/ui";
 
 // The platform home: every organization, how its radios are doing, and what
 // needs someone's attention. It replaces the Companies list and the Radio
@@ -361,9 +361,9 @@ export function AdminOrganizationsRoute() {
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-sm font-bold text-neutral-100">{org.name}</span>
                   {isDiscovered(org) ? (
-                    <span className="shrink-0 rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[9px] font-bold uppercase text-sky-300">Discovered</span>
+                    <Badge size="xs" tone="sky" className="uppercase">Discovered</Badge>
                   ) : org.status !== "active" ? (
-                    <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase text-neutral-400">{org.status}</span>
+                    <Badge size="xs" tone="muted" className="uppercase">{org.status}</Badge>
                   ) : null}
                 </span>
                 <Num label="radios" value={org.radios} />
@@ -372,9 +372,9 @@ export function AdminOrganizationsRoute() {
                 <Num label="people" value={Number(org.user_count) || 0} />
                 <span className="flex min-w-0 flex-wrap gap-1">
                   {org.issues.map((issue) => (
-                    <span key={issue} className="inline-flex items-center gap-1 rounded-full border border-ops-amber/25 bg-ops-amber/10 px-2 py-0.5 text-[10px] text-ops-amber-200">
+                    <Badge key={issue} tone="amber">
                       <AlertTriangle size={10} /> {issue}
-                    </span>
+                    </Badge>
                   ))}
                   {org.notes.map((note) => (
                     <span key={note} className="px-1 py-0.5 text-[10px] text-neutral-600">{note}</span>

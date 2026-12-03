@@ -37,9 +37,9 @@ export const EVENT_LABELS = {
 };
 
 const LIFECYCLE = {
-  0: { label: "New", className: "border-ops-red-400/50 bg-ops-red/10 text-ops-red-300" },
-  1: { label: "In progress", className: "border-ops-amber/40 bg-ops-amber/10 text-ops-amber-300" },
-  2: { label: "Resolved", className: "border-ops-green-400/40 bg-ops-green-400/10 text-ops-green-300" },
+  0: { label: "New", tone: "red" },
+  1: { label: "In progress", tone: "amber" },
+  2: { label: "Resolved", tone: "green" },
 };
 
 const ALARM_KINDS = {

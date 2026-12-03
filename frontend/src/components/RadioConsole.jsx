@@ -5,7 +5,7 @@ import { reverseGeocode, sendRadioMessage } from "../lib/api";
 import { useLiveRadioSession } from "../lib/live-radio-session";
 import { formatDateTime, timeAgo } from "../lib/format";
 import { TalkButton, isOnAir, talkLabel, useTalkSecondsLeft } from "./TalkButton";
-import { Button, SectionLabel } from "./ui";
+import { Badge, Button, SectionLabel } from "./ui";
 
 
 // "how stale is this" reads faster than a timestamp when you are deciding
@@ -196,15 +196,9 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
             <h3 className="flex items-center gap-2 text-xs font-bold text-neutral-100">
               <Radio size={14} className="text-ops-green" /> Private call
             </h3>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${
-                inCallWithThis && liveRadio.callState === "connected"
-                  ? "border-ops-green/30 bg-ops-green/10 text-ops-green"
-                  : "border-white/10 text-neutral-500"
-              }`}
-            >
+            <Badge size="xs" tone={inCallWithThis && liveRadio.callState === "connected" ? "green" : "muted"} className="uppercase">
               {inCallWithThis ? liveRadio.callState : "idle"}
-            </span>
+            </Badge>
           </div>
 
           {liveRadio.error && liveRadio.mode !== "monitor" ? (

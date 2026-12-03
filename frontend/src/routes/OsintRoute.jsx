@@ -12,7 +12,7 @@ import {
   saveOsintSource,
 } from "../lib/api";
 import { formatDateTime, timeAgo } from "../lib/format";
-import { Button, Card, Empty, Field, SectionLabel } from "../components/ui";
+import { Badge, Button, Card, Empty, Field, SectionLabel } from "../components/ui";
 
 
 
@@ -92,15 +92,14 @@ export function OsintRoute() {
             </h1>
             <p className="mt-1 text-[11px] text-neutral-500">Review reported incidents and manage collection.</p>
           </div>
-          <span
-            className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${
-              pipelineHealthy ? "border-ops-green/40 bg-ops-green/10 text-ops-green" : "border-orange-500/30 bg-orange-500/10 text-orange-300"
-            }`}
+          <Badge
+            tone={pipelineHealthy ? "green" : "amber"}
+            className="ml-auto gap-1.5"
             title={lastScrapeAt ? `Last collection run ${(timeAgo(lastScrapeAt, { seconds: false }) ?? "—")}` : "Collection health unavailable"}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${pipelineHealthy ? "animate-pulse bg-ops-green" : "bg-orange-400"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${pipelineHealthy ? "animate-pulse bg-ops-green" : "bg-ops-amber"}`} />
             {healthQuery.isLoading ? "Checking" : pipelineHealthy ? "Healthy" : "Degraded"}
-          </span>
+          </Badge>
           <Button
             variant="outline"
             size="sm"
@@ -299,7 +298,7 @@ function ManagedSourceRow({ source, editing, onEdit, onDelete, pending }) {
         <div className="break-words text-sm font-bold text-neutral-100">{source.name}</div>
         <div className="mt-1 break-words text-[11px] text-neutral-500">{source.source_type} · reliability {source.reliability_score}% · every {source.cadence_minutes} min</div>
       </div>
-      <span className={`shrink-0 rounded border px-2 py-0.5 text-[9px] uppercase ${source.enabled ? "border-ops-green/30 text-ops-green" : "border-white/10 text-neutral-500"}`}>{source.enabled ? "enabled" : "disabled"}</span>
+      <Badge size="xs" tone={source.enabled ? "green" : "muted"} className="uppercase">{source.enabled ? "enabled" : "disabled"}</Badge>
       <Button variant="outline" size="xs" className="shrink-0" onClick={onEdit}>Edit</Button>
       {confirming ? (
         <button disabled={pending} className="shrink-0 rounded border border-ops-red/50 bg-ops-red/15 px-2 py-1 text-[10px] font-bold text-ops-red-300 disabled:opacity-40" onClick={onDelete}>Confirm</button>
@@ -382,7 +381,7 @@ function Row({ title, meta, badge }) {
         <div className="break-words text-sm font-bold text-neutral-100">{title}</div>
         <div className="mt-1 break-words text-[11px] text-neutral-500">{meta}</div>
       </div>
-      <span className="shrink-0 rounded border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] font-bold text-neutral-400">{badge}</span>
+      <Badge tone="muted">{badge}</Badge>
     </div>
   );
 }

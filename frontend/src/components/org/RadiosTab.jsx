@@ -11,7 +11,7 @@ import {
 import { plural, timeAgo } from "../../lib/format";
 import { RadioConsole } from "../RadioConsole";
 import { unitOptionLabel } from "./shared";
-import { Empty, FilterChips, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
+import { Badge, Empty, FilterChips, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
 
 const LOW_BATTERY = 20;
 
@@ -127,9 +127,9 @@ function ChannelChips({ channels = [] }) {
   return (
     <span className="flex min-w-0 flex-wrap gap-1">
       {first.map((channel) => (
-        <span key={channel.id} className="truncate rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-neutral-300">
+        <Badge key={channel.id} className="min-w-0 truncate">
           {channel.name}
-        </span>
+        </Badge>
       ))}
       {channels.length > first.length ? (
         <span className="rounded-full px-1.5 py-0.5 text-[10px] text-neutral-500">+{channels.length - first.length}</span>

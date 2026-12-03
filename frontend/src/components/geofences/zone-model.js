@@ -99,7 +99,7 @@ export const TRIGGER_LOOK = {
   exit: {
     zone: "Keep-in zone",
     Icon: LogOut,
-    chip: "border-sky-400/40 bg-sky-400/10 text-sky-300",
+    badge: "sky",
     accent: "border-l-sky-400",
     icon: "text-sky-300",
     breach: "outside",
@@ -109,7 +109,7 @@ export const TRIGGER_LOOK = {
   enter: {
     zone: "No-go zone",
     Icon: Ban,
-    chip: "border-rose-400/40 bg-rose-400/10 text-rose-300",
+    badge: "rose",
     accent: "border-l-rose-400",
     icon: "text-rose-300",
     breach: "inside",

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, LocateFixed, MapPin, PenLine, Radio, Search, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { getPlaceBorder, searchPlaces, suggestPlaces } from "../../lib/api";
+import { Badge } from "../ui";
 
 /** Lives over the map, because all it does is move the view. */
 export function PlaceSearch({ onPick }) {
@@ -211,7 +212,7 @@ export function WherePicker({ radios, aroundCount, onPlace, onDraw, onAround }) 
               <span className="block truncate text-[11px] font-bold text-neutral-200">{place.name}</span>
               <span className="block truncate text-[9px] text-neutral-500">{[place.kind, place.detail].filter(Boolean).join(" · ")}</span>
             </span>
-            {place.osm ? <span className="shrink-0 rounded bg-ops-green-400/10 px-1.5 py-0.5 text-[9px] font-bold text-ops-green-300">Has border</span> : null}
+            {place.osm ? <Badge size="xs" tone="green">Has border</Badge> : null}
           </button>
         ))}
 

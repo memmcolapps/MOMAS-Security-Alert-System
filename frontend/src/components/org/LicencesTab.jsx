@@ -5,7 +5,7 @@ import { getOrganizationLicences, rechargeOrganizationLicences, setOrganizationY
 import { isPlatformOperator, isPlatformOwner } from "../../lib/platform-roles";
 import { formatDate, formatDateTime, plural } from "../../lib/format";
 import { useMe } from "../../lib/use-me";
-import { Button, Empty, FilterChips, List, SectionLabel, SkeletonRows } from "../ui";
+import { Badge, Button, Empty, FilterChips, List, SectionLabel, SkeletonRows } from "../ui";
 
 const DAY = 86_400_000;
 const SOON_DAYS = 30;
@@ -34,11 +34,11 @@ function nextExpiry(account, years) {
 
 function status(account) {
   const end = account.serviceEndsAt ? new Date(account.serviceEndsAt).getTime() : null;
-  if (!account.activated) return { key: "expired", label: "Not activated", tone: "text-ops-amber-300 border-ops-amber/30 bg-ops-amber/10" };
-  if (!end || end <= Date.now()) return { key: "expired", label: "Expired", tone: "text-ops-red-300 border-ops-red/30 bg-ops-red/10" };
+  if (!account.activated) return { key: "expired", label: "Not activated", tone: "amber" };
+  if (!end || end <= Date.now()) return { key: "expired", label: "Expired", tone: "red" };
   const days = Math.ceil((end - Date.now()) / DAY);
-  if (days <= SOON_DAYS) return { key: "soon", label: `${days} day${days === 1 ? "" : "s"} left`, tone: "text-ops-amber-300 border-ops-amber/30 bg-ops-amber/10" };
-  return { key: "active", label: "Active", tone: "text-neutral-400 border-white/10 bg-white/[0.03]" };
+  if (days <= SOON_DAYS) return { key: "soon", label: `${days} day${days === 1 ? "" : "s"} left`, tone: "amber" };
+  return { key: "active", label: "Active", tone: "muted" };
 }
 
 
@@ -225,7 +225,7 @@ export function LicencesTab({ orgId }) {
                 </span>
               </span>
               <span className="hidden w-32 shrink-0 text-right text-[11px] text-neutral-400 sm:block">{formatDate(account.serviceEndsAt, { empty: "No date" })}</span>
-              <span className={`w-28 shrink-0 rounded-full border px-2 py-0.5 text-center text-[10px] font-bold ${state.tone}`}>{state.label}</span>
+              <Badge tone={state.tone} className="w-28 justify-center">{state.label}</Badge>
             </label>
           );
         })}

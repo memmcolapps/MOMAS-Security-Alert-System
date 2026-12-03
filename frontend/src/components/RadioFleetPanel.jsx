@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Crosshair, Radio, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDuration } from "../lib/format";
 import { compassPoint } from "../lib/geo";
+import { Badge } from "./ui";
 
 // Counts-bar filters, in the order the bar shows them. "online" takes in the
 // moving and no-fix radios too: it means "the network can reach it".
@@ -113,9 +114,9 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
 
       <div className="flex flex-wrap items-center gap-1 px-3 py-2">
         {counts.sos ? (
-          <span className="rounded border border-ops-red/60 bg-ops-red/15 px-1.5 py-0.5 text-[10px] font-bold text-ops-red">
+          <Badge tone="red">
             {counts.sos} SOS
-          </span>
+          </Badge>
         ) : null}
         {FILTERS.map((item) => {
           const count = item.counts.reduce((sum, status) => sum + (counts[status] || 0), 0);

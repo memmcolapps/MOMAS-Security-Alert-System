@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { formatDateTime } from "../../lib/format";
 import { ageTone, alarmReference, displayName, elapsed, lifecycle, radioSync } from "./alarm-model";
 import { KindTag } from "./AlarmParts";
+import { Badge } from "../ui";
 
 /**
  * The alarm table. `allClear` says the empty state means nothing is open,
@@ -70,7 +71,7 @@ export function AlarmList({ alerts: visibleAlerts, loading, selectedId, onSelect
                   {alert.organization_name && alert.unit_name ? <span className="block truncate text-[9px] text-neutral-700">{alert.organization_name}</span> : null}
                 </span>
                 <span>
-                  <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-bold ${state.className}`}>{state.label}</span>
+                  <Badge size="xs" tone={state.tone}>{state.label}</Badge>
                   {rowSync ? (
                     <span className={`mt-1 flex items-center gap-1 text-[8px] font-bold ${rowSync.state === "failed" ? "text-ops-amber-300" : "text-blue-300"}`}>
                       <AlertTriangle size={9} /> {rowSync.label}

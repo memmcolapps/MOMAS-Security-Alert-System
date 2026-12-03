@@ -6,7 +6,7 @@ import { PersonDevicesPanel } from "../security/PersonDevicesPanel";
 import { NIGERIAN_STATES, ORG_ROLES, orgRoleLabel } from "../../lib/domain";
 import { formatDateTime, plural } from "../../lib/format";
 import { unitOptionLabel } from "./shared";
-import { Button, Empty, Field, List, SidePanel, SkeletonRows, useConfirm } from "../ui";
+import { Badge, Button, Empty, Field, List, SidePanel, SkeletonRows, useConfirm } from "../ui";
 import { PasswordInput } from "../PasswordInput";
 
 function useOrgRefresh(ctx) {
@@ -256,12 +256,12 @@ export function PeopleTab({ ctx, users, units, loading }) {
                   <UserCog size={11} /> Change role
                 </Button>
                 {Number(user.pending_devices) ? (
-                  <span className="rounded-full border border-ops-amber/40 bg-ops-amber/10 px-2 py-0.5 text-[10px] font-bold text-ops-amber-300">
+                  <Badge tone="amber">
                     {plural(Number(user.pending_devices), "device")} waiting
-                  </span>
+                  </Badge>
                 ) : null}
                 {phoneMode === "chosen" && user.phone_allowed === false ? (
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-neutral-400">No phone</span>
+                  <Badge tone="muted">No phone</Badge>
                 ) : null}
                 <Button
                   variant="outline"
