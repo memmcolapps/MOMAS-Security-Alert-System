@@ -17,7 +17,8 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { OperationsMap, devicePopup, dronePopup, incidentPopup, sosPopup } from "../components/OperationsMap";
+import { OperationsMap } from "../components/OperationsMap";
+import { devicePopup, dronePopup, incidentPopup, sosPopup } from "../components/operations-map/popups";
 import { FloatingRadioCard } from "../components/RadioConsole";
 import { TrackingStrip } from "../components/TrackingStrip";
 import { TrackGrid } from "../components/TrackGrid";

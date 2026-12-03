@@ -5,7 +5,7 @@ import { onFrame } from "../lib/frame-ticker";
 import { MOTION, fixAgeSec, fixFromLocation, trailSegments } from "../lib/radio-motion";
 import { distanceMetres } from "../lib/geo";
 import { followTrack, newestPoint } from "../lib/radio-playback";
-import { radioIcon } from "./OperationsMap";
+import { radioIcon } from "./operations-map/markers";
 
 // Same framing as tracking on the main map: close enough to see which
 // building, no closer than the imagery goes.
