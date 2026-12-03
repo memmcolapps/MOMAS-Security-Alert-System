@@ -3,7 +3,8 @@ import * as db from "../db";
 import { bus } from "../events";
 import { fetchLastLocations } from "../pocstars/locations";
 import { recordedLocations } from "../pocstars/position-recorder";
-import { ensureDeviceAccess, isPlatformAdmin, orgScope, statusFromAxios } from "./pocstars-helpers";
+import { orgScope } from "../auth";
+import { ensureDeviceAccess, isPlatformAdmin, statusFromAxios } from "./pocstars-helpers";
 import { closeWhenSessionEnds } from "../security/sessions";
 
 // Radio positions: the latest fix per radio, the live point stream, trails,

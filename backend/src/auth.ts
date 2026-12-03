@@ -539,6 +539,35 @@ function requireModule(module: string) {
   };
 }
 
+/**
+ * What a user may see, as the filter the db list functions take. One version
+ * for every route, so radios, drones, alarms and fences agree.
+ *
+ * - Platform staff: {} (everything).
+ * - Org members: their organization; unit-scoped members only their unit.
+ * - assignedOnly: members who don't manage the org see only things placed in
+ *   a unit. Unplaced stock is the managers' to hand out.
+ * - modules: which device types (Radio / Vehicle) their org has turned on.
+ * - No user or no membership: { organizationId: -1 }, which matches nothing.
+ */
+function userScope(user: any) {
+  if (!user) return { organizationId: -1 };
+  if (isPlatformStaff(user)) return {};
+  const membership = primaryOrganization(user);
+  if (!membership) return { organizationId: -1 };
+  return {
+    organizationId: membership.organization_id,
+    unitId: membership.scope_level === "unit" ? membership.unit_id : null,
+    assignedOnly: !canManageOrganization(membership),
+    modules: membership.modules,
+  };
+}
+
+/** userScope for the signed-in user of a request. */
+function orgScope(c: Context) {
+  return userScope(c.get("user"));
+}
+
 async function scopeForUser(user: any) {
   if (!user || isPlatformStaff(user)) {
     return { allStates: true, allowedStates: [], organizationId: null, unitId: null };
@@ -619,6 +648,8 @@ export {
   isPlatformOperator,
   isPlatformOwner,
   scopeForUser,
+  userScope,
+  orgScope,
   ASSIGNABLE_PLATFORM_ROLES,
   PLATFORM_ROLE_LABELS,
 };

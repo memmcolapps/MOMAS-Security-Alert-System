@@ -4,6 +4,7 @@ import {
   canManageUnit,
   isPlatformOperator,
   isPlatformStaff,
+  orgScope,
   primaryOrganization,
   requireAuth,
   requireModule,
@@ -37,18 +38,6 @@ import { reverseGeocode, searchPlaces } from "../geocoder";
 const router = new Hono();
 router.use("*", requireAuth);
 router.use("*", requireModule("geofence"));
-
-function scope(c: any) {
-  const user = c.get("user");
-  if (isPlatformStaff(user)) return {};
-  const membership = primaryOrganization(user);
-  return membership
-    ? {
-        organizationId: membership.organization_id,
-        unitId: membership.scope_level === "unit" ? membership.unit_id : null,
-      }
-    : { organizationId: -1 };
-}
 
 function canManage(c: any, unitId?: number | null) {
   const user = c.get("user");
@@ -272,7 +261,7 @@ function withBreaches(zone: any) {
 
 router.get("/", async (c) => {
   try {
-    const zones = await store.listZones(scope(c));
+    const zones = await store.listZones(orgScope(c));
     return c.json({ zones: zones.map(withBreaches) });
   } catch (error) {
     return c.json({ error: errorMessage(error) }, 500);
@@ -420,7 +409,7 @@ router.post("/", (c) => saveZoneAndRules(c, null));
 router.put("/:id", async (c) => {
   const id = Number(c.req.param("id"));
   if (!Number.isInteger(id)) return c.json({ error: "Invalid zone id." }, 400);
-  const existing = await store.getZone(id, scope(c));
+  const existing = await store.getZone(id, orgScope(c));
   if (!existing) return c.json({ error: "Zone not found." }, 404);
   return saveZoneAndRules(c, existing);
 });
@@ -428,7 +417,7 @@ router.put("/:id", async (c) => {
 router.delete("/:id", async (c) => {
   const user: any = (c as any).get("user");
   const id = Number(c.req.param("id"));
-  const existing = await store.getZone(id, scope(c));
+  const existing = await store.getZone(id, orgScope(c));
   if (!existing) return c.json({ error: "Zone not found." }, 404);
   if (!canManage(c, existing.unit_id))
     return c.json({ error: "forbidden" }, 403);

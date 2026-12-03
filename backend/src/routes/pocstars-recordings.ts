@@ -5,7 +5,8 @@ import { spawn } from "node:child_process";
 import { env } from "../config";
 import { Hono } from "hono";
 import * as db from "../db";
-import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, orgScope, statusFromAxios } from "./pocstars-helpers";
+import { orgScope } from "../auth";
+import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, statusFromAxios } from "./pocstars-helpers";
 
 // Push-to-talk recordings: listing them from the vendor, and serving each one
 // as MP3 behind a short-lived ticket. Mounted inside routes/pocstars.ts, which

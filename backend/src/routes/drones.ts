@@ -11,8 +11,10 @@
 import { Hono } from "hono";
 import {
   canManageOrganization,
+  canManageUnit,
   isPlatformOperator,
   isPlatformStaff,
+  orgScope,
   primaryOrganization,
   requireAuth,
   requireModule,
@@ -29,16 +31,6 @@ function jsonError(error: unknown) {
   return { error: error instanceof Error ? error.message : String(error) };
 }
 
-/** Org scope for the current user. Platform staff → {} (sees everything). */
-function orgScope(c: any) {
-  const user = c.get("user");
-  if (!user || isPlatformStaff(user)) return {} as any;
-  const org = primaryOrganization(user);
-  return org
-    ? { organizationId: org.organization_id, unitId: org.scope_level === "unit" ? org.unit_id : null }
-    : { organizationId: -1 };
-}
-
 // Seeing every airframe is a staff-wide read; changing the registry is not.
 function isStaff(c: any) {
   return isPlatformStaff(c.get("user"));
@@ -48,13 +40,26 @@ function canEditRegistry(c: any) {
   return isPlatformOperator(c.get("user"));
 }
 
+// The receiver's address and connection details are for platform staff.
+// Everyone else only learns whether it is running and how many ground
+// stations are connected.
+function listenerStatus(c: any) {
+  const status = getListenerStatus();
+  return isStaff(c) ? status : { enabled: status.enabled, connections: status.connections };
+}
+
+// A drone may only be placed in a unit of its own organization.
+async function unitError(organizationId: unknown, unitId: unknown) {
+  if (!unitId) return null;
+  if (!organizationId) return "Choose an organization before choosing a unit.";
+  const unit = await db.getOrganizationUnit(Number(organizationId), Number(unitId));
+  return unit ? null : "That unit could not be found in this organization.";
+}
+
 /**
- * Live drone positions, joined with the registry.
- *
- * STAGE 1 (current): show every drone the server receives — registered or
- * not — to every signed-in user, so the raw MAVLink pipeline can be verified
- * end to end. Org-scoped visibility filtering will be layered on in a later
- * pass once ingestion is proven.
+ * Live drone positions, joined with the registry. Platform staff see every
+ * drone the receiver hears, registered or not; everyone else sees only the
+ * registered drones in their scope.
  */
 router.get("/positions", async (c) => {
   try {
@@ -76,14 +81,14 @@ router.get("/positions", async (c) => {
       };
     });
 
-    return c.json({ drones, registry, listener: getListenerStatus() });
+    return c.json({ drones, registry, listener: listenerStatus(c) });
   } catch (error) {
     return c.json(jsonError(error), 500);
   }
 });
 
-/** Listener health (TCP port, open connections, drones tracked). */
-router.get("/status", (c) => c.json(getListenerStatus()));
+/** Receiver health. The full detail (host, port, peers) is staff-only. */
+router.get("/status", (c) => c.json(listenerStatus(c)));
 
 /** Drone registry — the sysid → airframe/registration mapping. */
 router.get("/registry", async (c) => {
@@ -112,6 +117,8 @@ router.post("/registry", async (c) => {
 
   try {
     if (admin) {
+      const badUnit = await unitError(body.organization_id, body.unit_id);
+      if (badUnit) return c.json({ error: badUnit }, 400);
       const drone = await db.upsertDrone({
         sysid,
         name: body.name,
@@ -145,6 +152,14 @@ router.post("/registry", async (c) => {
     if (Number(existing.organization_id) !== Number(membership.organization_id)) {
       return c.json({ error: "forbidden" }, 403);
     }
+    const unitId = body.unit_id || (membership.scope_level === "unit" ? membership.unit_id : null);
+    const badUnit = await unitError(membership.organization_id, unitId);
+    if (badUnit) return c.json({ error: badUnit }, 400);
+    // A manager limited to one unit edits only that unit's drones, and keeps
+    // them there.
+    if (!canManageUnit(membership, existing.unit_id) || !canManageUnit(membership, unitId)) {
+      return c.json({ error: "forbidden" }, 403);
+    }
     const drone = await db.upsertDrone({
       sysid,
       name: body.name,
@@ -154,7 +169,7 @@ router.post("/registry", async (c) => {
       notes: body.notes,
       active: body.active ?? true,
       organization_id: membership.organization_id,
-      unit_id: body.unit_id || (membership?.scope_level === "unit" ? membership.unit_id : null),
+      unit_id: unitId,
     });
     await db.createAuditLog({
       organization_id: membership.organization_id,

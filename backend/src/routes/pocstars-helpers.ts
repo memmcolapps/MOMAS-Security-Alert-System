@@ -1,20 +1,5 @@
-import { canManageOrganization, isPlatformOperator, isPlatformStaff, primaryOrganization } from "../auth";
+import { isPlatformOperator, isPlatformStaff, orgScope } from "../auth";
 import * as db from "../db";
-
-export function orgScope(c: any) {
-  const user = c.get("user");
-  if (!user || isPlatformStaff(user)) return {};
-  const org = primaryOrganization(user);
-  return org
-    ? {
-        organizationId: org.organization_id,
-        unitId: org.scope_level === "unit" ? org.unit_id : null,
-        assignedOnly: !canManageOrganization(org),
-        // Radio and Vehicle modules decide which device types come back.
-        modules: org.modules,
-      }
-    : { organizationId: -1 };
-}
 
 // Every tier sees the whole radio estate; only ops and above may move it.
 export function isPlatformAdmin(c: any) {

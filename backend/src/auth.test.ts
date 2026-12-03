@@ -28,6 +28,7 @@ const {
   normalizePlatformRole,
   requirePlatform,
   orgMemberChangeError,
+  userScope,
 } = await import("./auth");
 
 function seedUser(id: number, platform_role: string, overrides: Record<string, unknown> = {}) {
@@ -267,5 +268,38 @@ describe("orgMemberChangeError", () => {
   test("an owner can appoint another owner but not change themselves", () => {
     expect(check(owner, { next: { role: "org_owner", unit_id: null } })).toBeNull();
     expect(check(owner, { targetUserId: 1, target: owner, next: { role: "viewer", unit_id: null } })).not.toBeNull();
+  });
+});
+
+// userScope is the filter every list of radios, drones, alarms and fences is
+// read through. A wrong field here shows one company another's data, or shows
+// members stock their managers haven't handed out yet.
+describe("userScope", () => {
+  const member = (role: string, extra: Record<string, unknown> = {}) => ({
+    platform_role: "none",
+    active_membership: { organization_id: 7, unit_id: 3, scope_level: "organization", role, modules: ["radio"], ...extra },
+  });
+
+  test("platform staff see everything", () => {
+    expect(userScope({ platform_role: "support" })).toEqual({});
+  });
+
+  test("no user or no membership matches nothing", () => {
+    expect(userScope(null)).toEqual({ organizationId: -1 });
+    expect(userScope({ platform_role: "none", memberships: [] })).toEqual({ organizationId: -1 });
+  });
+
+  test("org managers see the whole org, unplaced stock included", () => {
+    expect(userScope(member("org_admin"))).toEqual({ organizationId: 7, unitId: null, assignedOnly: false, modules: ["radio"] });
+  });
+
+  test("other org-level members see only what is placed in a unit", () => {
+    for (const role of ["operator", "viewer", "unit_admin"]) {
+      expect(userScope(member(role))).toMatchObject({ organizationId: 7, unitId: null, assignedOnly: true });
+    }
+  });
+
+  test("unit-scoped members are held to their unit", () => {
+    expect(userScope(member("operator", { scope_level: "unit" }))).toMatchObject({ organizationId: 7, unitId: 3 });
   });
 });

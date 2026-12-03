@@ -1,6 +1,6 @@
 import axios from "axios";
 import { Hono } from "hono";
-import { isPlatformOperator, isPlatformStaff, requireAuth, requireOperator } from "../auth";
+import { isPlatformOperator, isPlatformStaff, orgScope, requireAuth, requireOperator } from "../auth";
 import { env } from "../config";
 import { allowsDeviceType } from "../modules";
 import * as db from "../db";
@@ -10,7 +10,7 @@ import { count } from "../metrics";
 import { alertListenerCount } from "./alerts";
 import { provisionOnNetwork } from "../pocstars/live-gateway";
 import { actionMessage, describeSyncFailure } from "../pocstars/messages";
-import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, jsonError, orgScope, statusFromAxios } from "./pocstars-helpers";
+import { ensureDeviceAccess, formUrlencoded, isPlatformAdmin, jsonError, statusFromAxios } from "./pocstars-helpers";
 import positionsRouter from "./pocstars-positions";
 import recordingsRouter from "./pocstars-recordings";
 import { closeWhenSessionEnds } from "../security/sessions";

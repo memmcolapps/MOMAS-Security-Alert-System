@@ -231,7 +231,7 @@ export function DronesRoute() {
           {listener?.enabled ? <Wifi size={12} className="text-sky-400" /> : <WifiOff size={12} className="text-neutral-600" />}
           Listener
           <strong className={listener?.enabled ? "text-sky-400" : "text-neutral-600"}>
-            {listener ? (listener.enabled ? `port ${listener.port}` : "disabled") : "…"}
+            {listener ? (listener.enabled ? (listener.port ? `port ${listener.port}` : "on") : "off") : "…"}
           </strong>
         </span>
         <span>

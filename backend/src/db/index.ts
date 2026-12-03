@@ -4553,6 +4553,10 @@ async function listDrones(scope: any = {}) {
   if (scope.unitId) {
     conds.push(`d.unit_id = $${vals.length + 1}`);
     vals.push(scope.unitId);
+  } else if (scope.assignedOnly) {
+    // Same rule as radios: members who don't manage the org see only drones
+    // placed in a unit.
+    conds.push("d.unit_id IS NOT NULL");
   }
   const { rows } = await pool.query(
     `SELECT d.*, o.name AS organization_name, ou.name AS unit_name, ou.type AS unit_type

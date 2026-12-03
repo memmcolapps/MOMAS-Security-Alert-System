@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { isPlatformStaff, primaryOrganization, requireAuth, requireOperator } from "../auth";
+import { isPlatformStaff, orgScope, primaryOrganization, requireAuth, requireOperator } from "../auth";
 import { env } from "../config";
 import * as db from "../db";
 import { bus } from "../events";
@@ -94,19 +94,6 @@ bus.on("pocstars-alert:updated", (alert) => broadcast("alert_updated", alert, "p
 
 router.use("*", requireAuth);
 
-function requestScope(c: any) {
-  const user = c.get("user");
-  if (isPlatformStaff(user)) return {};
-  const membership = primaryOrganization(user);
-  return membership
-    ? {
-        organizationId: membership.organization_id,
-        unitId: membership.scope_level === "unit" ? membership.unit_id : null,
-        modules: membership.modules,
-      }
-    : { organizationId: -1 };
-}
-
 router.get("/events", (c) => {
   const user: any = (c as any).get("user");
   const membership = primaryOrganization(user);
@@ -152,10 +139,10 @@ router.get("/", async (c) => {
       limit: query.limit || 500,
     };
     const [sos, geofence, sosCounts, geofenceCounts] = await Promise.all([
-      db.listSosAlerts(requestScope(c), filters),
-      store.listOperationalAlerts(requestScope(c), filters),
-      db.countSosAlerts(requestScope(c), filters),
-      store.countOperationalAlerts(requestScope(c), filters),
+      db.listSosAlerts(orgScope(c), filters),
+      store.listOperationalAlerts(orgScope(c), filters),
+      db.countSosAlerts(orgScope(c), filters),
+      store.countOperationalAlerts(orgScope(c), filters),
     ]);
     const alerts = [
       ...sos.map(normalizeSos),
@@ -179,9 +166,9 @@ router.get("/:source/:id", async (c) => {
   try {
     const result =
       source === "geofence"
-        ? await store.listOperationalAlertEvents(id, requestScope(c))
+        ? await store.listOperationalAlertEvents(id, orgScope(c))
         : source === "pocstars"
-          ? await db.listSosEvents(id, requestScope(c))
+          ? await db.listSosEvents(id, orgScope(c))
           : null;
     if (!result) return c.json({ error: "Alarm not found." }, 404);
     return c.json({
@@ -204,7 +191,7 @@ router.post("/geofence/:id/start-response", requireOperator, async (c) => {
   const id = Number(c.req.param("id"));
   if (!Number.isInteger(id)) return c.json({ error: "invalid_alarm_reference", message: "Invalid alarm reference." }, 400);
   const note = actionNote(await c.req.json().catch(() => ({})));
-  const visible = await store.getOperationalAlert(id, requestScope(c));
+  const visible = await store.getOperationalAlert(id, orgScope(c));
   if (!visible) return c.json({ error: "alarm_not_found", message: "This alarm is no longer available in your operational scope." }, 404);
   const alert = await store.updateOperationalAlert(id, user.id, "start", note || undefined);
   bus.emit("operational-alert:updated", alert);
@@ -217,7 +204,7 @@ router.post("/geofence/:id/resolve", requireOperator, async (c) => {
   if (!Number.isInteger(id)) return c.json({ error: "invalid_alarm_reference", message: "Invalid alarm reference." }, 400);
   const note = actionNote(await c.req.json().catch(() => ({})));
   if (!note) return c.json({ error: "resolution_note_required", message: "Record what was confirmed before closing the alarm." }, 400);
-  const visible = await store.getOperationalAlert(id, requestScope(c));
+  const visible = await store.getOperationalAlert(id, orgScope(c));
   if (!visible) return c.json({ error: "alarm_not_found", message: "This alarm is no longer available in your operational scope." }, 404);
   const alert = await store.updateOperationalAlert(id, user.id, "resolve", note);
   bus.emit("operational-alert:updated", alert);
@@ -230,7 +217,7 @@ router.post("/geofence/:id/reopen", requireOperator, async (c) => {
   if (!Number.isInteger(id)) return c.json({ error: "invalid_alarm_reference", message: "Invalid alarm reference." }, 400);
   const note = actionNote(await c.req.json().catch(() => ({})));
   if (!note) return c.json({ error: "reopen_reason_required", message: "Record why this alarm is being reopened." }, 400);
-  const visible = await store.getOperationalAlert(id, requestScope(c));
+  const visible = await store.getOperationalAlert(id, orgScope(c));
   if (!visible) return c.json({ error: "alarm_not_found", message: "This alarm is no longer available in your operational scope." }, 404);
   if (Number(visible.status) !== 2) {
     return c.json({ error: "alarm_not_resolved", message: "Only a resolved alarm can be reopened." }, 409);

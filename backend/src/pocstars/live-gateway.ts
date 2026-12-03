@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import type { WSContext, WSEvents } from "hono/ws";
-import { canManageOrganization, canOperate, isPlatformStaff, isUserStillActive, primaryOrganization } from "../auth";
+import { canOperate, isPlatformStaff, isUserStillActive, userScope } from "../auth";
 import { env } from "../config";
 import * as db from "../db";
 import { PocstarsBridgeClient } from "./bridge-client";
@@ -431,23 +431,12 @@ function send(ws: WSContext, value: Record<string, unknown>) {
   if (ws.readyState === 1) ws.send(JSON.stringify(value));
 }
 
-function operatorScope(user: any) {
-  if (isPlatformStaff(user)) return {};
-  const membership = primaryOrganization(user);
-  if (!membership) return { organizationId: -1 };
-  return {
-    organizationId: membership.organization_id,
-    unitId: membership.scope_level === "unit" ? membership.unit_id : null,
-    assignedOnly: !canManageOrganization(membership),
-  };
-}
-
 // One refusal used to cover three unrelated causes - unregistered, inactive,
 // out of scope - and read as "can't find device" for all of them, which is
 // undiagnosable from the console. Each is now named, because the operator is
 // usually the only person who can tell you which one it was.
 async function resolveCallTarget(user: any, deviceId: string) {
-  const devices = await db.listDevices(operatorScope(user));
+  const devices = await db.listDevices(userScope(user));
   const inScope = devices.find((device: any) => String(device.device_id) === deviceId);
   if (inScope && inScope.active) return { ok: true as const, device: inScope };
   if (inScope) {
@@ -478,7 +467,7 @@ async function resolveCallTarget(user: any, deviceId: string) {
 }
 
 async function resolveGroupTargets(user: any, deviceIds: unknown[]) {
-  return pickGroupTargets(await db.listDevices(operatorScope(user)), deviceIds);
+  return pickGroupTargets(await db.listDevices(userScope(user)), deviceIds);
 }
 
 async function audit(session: ActiveSession, action: string, metadata: Record<string, unknown> = {}) {
@@ -650,7 +639,7 @@ async function startGroupCall(ws: WSContext, user: any, deviceIds: unknown) {
 // any organization's channels, org members their own, unit-scoped members only
 // channels pinned to their unit. Channels are never shared across orgs.
 async function monitorableChannel(user: any, channelId: number) {
-  const scope = operatorScope(user);
+  const scope = userScope(user);
   if (scope.organizationId === -1) return null;
   const channels = await db.listMonitorableChannels(scope);
   return channels.find((channel: any) => Number(channel.id) === channelId) || null;
