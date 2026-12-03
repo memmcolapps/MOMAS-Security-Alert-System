@@ -14,7 +14,13 @@ import { PocstarsBridgeClient } from "./bridge-client";
 
 const LIVENESS_INTERVAL_MS = 20_000;
 
-type BridgeClient = Pick<PocstarsBridgeClient, "connect" | "close" | "ping" | "on">;
+// What the cycle needs from a client; the real one and the test's fake both fit.
+type BridgeClient = {
+  connect(): Promise<unknown>;
+  close(): Promise<unknown>;
+  ping(): Promise<unknown>;
+  on(event: string, listener: (...args: any[]) => void): unknown;
+};
 
 export type BridgePushOptions<Client extends BridgeClient = PocstarsBridgeClient> = {
   /** Log prefix, e.g. "SOS" logs as "[SOS] ...". */
