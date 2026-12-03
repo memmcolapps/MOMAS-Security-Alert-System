@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCalls } from "../../lib/console-calls";
 import { useIsNarrow } from "../../lib/use-is-narrow";
+import { Button } from "../ui";
 
 const STATUS_TEXT = { online: "Online", on_radio: "On radio", busy: "In a call" };
 
@@ -166,9 +167,9 @@ function PeopleList({ onDone, large = false }) {
                     <div className="text-[10px] text-neutral-500">{timeAgo(entry.at)}</div>
                   </div>
                   {live?.callable && live.status !== "busy" && calls.canStart ? (
-                    <button type="button" onClick={() => call(live)} className="rounded bg-ops-green px-2 py-1 text-[11px] font-bold text-black hover:brightness-110 active:brightness-90">
+                    <Button tone="green" size="sm" onClick={() => call(live)}>
                       Call back
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               );

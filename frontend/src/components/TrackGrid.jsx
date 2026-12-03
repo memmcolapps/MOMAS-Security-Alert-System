@@ -6,6 +6,7 @@ import { compassFor, formatAge } from "../lib/radio-motion";
 import { TILE_GAP, TILE_SIZES, capacity, gridFor } from "../lib/track-grid";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { TrackMap } from "./TrackMap";
+import { Button } from "./ui";
 
 const STATUS_TEXT = {
   sos: "SOS",
@@ -41,16 +42,12 @@ function RadioSummary({ state, now, compact = false }) {
   );
 }
 
-function IconButton({ title, onClick, children, tone = "" }) {
+// `large` gives a bigger tap target when the tiles are stacked on a phone.
+function IconButton({ title, onClick, children, large = false }) {
   return (
-    <button
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className={`rounded p-1 text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-100 active:bg-white/15 ${tone}`}
-    >
+    <Button variant="ghost" size={large ? "md" : "xs"} square title={title} aria-label={title} onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -150,20 +147,22 @@ function TrackTile({
         </span>
         <span className="flex shrink-0 items-center">
           {radio.paused ? (
-            <button
+            <Button
+              tone="green"
+              size="xs"
+              className="mr-1"
               onClick={onResume}
-              className="mr-1 inline-flex items-center gap-1 rounded bg-ops-green px-1.5 py-0.5 text-[10px] font-bold text-black hover:brightness-110 active:brightness-95"
             >
               <LocateFixed size={11} /> Re-centre
-            </button>
+            </Button>
           ) : null}
-          <IconButton title="Replay where this radio has been" onClick={onReplay} tone={stacked ? "p-2" : ""}>
+          <IconButton title="Replay where this radio has been" onClick={onReplay} large={stacked}>
             <History size={stacked ? 16 : 13} />
           </IconButton>
-          <IconButton title={maximised ? "Back to all tiles (Esc)" : "Fill the screen"} onClick={onMaximise} tone={stacked ? "p-2" : ""}>
+          <IconButton title={maximised ? "Back to all tiles (Esc)" : "Fill the screen"} onClick={onMaximise} large={stacked}>
             {maximised ? <Minimize2 size={stacked ? 16 : 13} /> : <Maximize2 size={stacked ? 16 : 13} />}
           </IconButton>
-          <IconButton title="Stop tracking this radio" onClick={onStop} tone={stacked ? "p-2" : ""}>
+          <IconButton title="Stop tracking this radio" onClick={onStop} large={stacked}>
             <X size={stacked ? 16 : 13} />
           </IconButton>
         </span>

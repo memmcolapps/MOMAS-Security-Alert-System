@@ -20,6 +20,7 @@ import { FilterBar } from "../components/FilterBar";
 import { RadioConsole, radioChannelLabel } from "../components/RadioConsole";
 import { Toast, useToast } from "../components/Toast";
 import { deviceTypeLabel } from "../lib/domain";
+import { Button, Field, Muted, SegmentedControl, useConfirm } from "../components/ui";
 
 const emptyForm = {
   device_id: "",
@@ -59,6 +60,7 @@ function formatDate(value) {
 
 
 export function DevicesRoute() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -477,9 +479,9 @@ export function DevicesRoute() {
           </p>
         </div>
         {isPlatformAdmin ? (
-          <button className="inline-flex items-center gap-2 rounded-md bg-ops-green px-4 py-2 text-xs font-bold text-black hover:opacity-85" onClick={openAdd}>
+          <Button tone="green" onClick={openAdd}>
             <Plus size={14} /> Add device
-          </button>
+          </Button>
         ) : null}
       </header>
 
@@ -639,32 +641,28 @@ export function DevicesRoute() {
             <button type="button" className="rounded bg-white/10 px-4 py-2 text-xs text-neutral-400 hover:text-neutral-100" onClick={closeForm}>
               Cancel
             </button>
-            <button type="submit" disabled={saveMutation.isPending || editSaveMutation.isPending || onboardMutation.isPending} className="inline-flex items-center gap-2 rounded bg-ops-green px-4 py-2 text-xs font-bold text-black disabled:opacity-50">
+            <Button tone="green" type="submit" disabled={saveMutation.isPending || editSaveMutation.isPending || onboardMutation.isPending}>
               <Save size={14} />
               {editingId
                 ? (saveMutation.isPending || editSaveMutation.isPending ? "Saving..." : "Save device")
                 : (onboardMutation.isPending ? "Onboarding on the radio network..." : "Onboard radio")}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
 
       {showKindTabs ? (
-        <div className="mb-3 inline-flex rounded-lg border border-white/10 bg-white/[0.03] p-0.5" role="tablist" aria-label="Device kind">
-          {[["all", "All"], ["radio", "Radios"], ["vehicle", "Vehicles"]].map(([value, label]) => (
-            <button
-              key={value}
-              role="tab"
-              aria-selected={kind === value}
-              onClick={() => { setKind(value); setSelected(new Set()); }}
-              className={`rounded-md px-3.5 py-1.5 text-[12px] font-bold transition ${
-                kind === value ? "bg-white/[0.12] text-neutral-100 shadow-sm" : "text-neutral-500 hover:text-neutral-200"
-              }`}
-            >
-              {label} <span className="ml-0.5 tabular-nums text-neutral-500">{kindCounts[value]}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="mb-3"
+          label="Device kind"
+          value={kind}
+          onChange={(value) => { setKind(value); setSelected(new Set()); }}
+          options={[
+            { value: "all", label: "All", count: kindCounts.all },
+            { value: "radio", label: "Radios", count: kindCounts.radio },
+            { value: "vehicle", label: "Vehicles", count: kindCounts.vehicle },
+          ]}
+        />
       ) : null}
 
       <FilterBar
@@ -684,20 +682,22 @@ export function DevicesRoute() {
         {canSetType && selected.size ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-2.5 text-[12px]">
             <span className="font-bold text-neutral-200">{selected.size} selected</span>
-            <button
-              className="inline-flex items-center gap-1.5 rounded-md bg-ops-green px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-90 disabled:opacity-50"
+            <Button
+              tone="green"
+              size="sm"
               disabled={typeMutation.isPending}
               onClick={() => typeMutation.mutate({ ids: [...selected], type: "vehicle" })}
             >
               Mark as vehicle
-            </button>
-            <button
-              className="rounded-md border border-white/15 px-3 py-1.5 text-[11px] font-bold text-neutral-200 hover:bg-white/[0.06] disabled:opacity-50"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={typeMutation.isPending}
               onClick={() => typeMutation.mutate({ ids: [...selected], type: "handheld" })}
             >
               Mark as radio
-            </button>
+            </Button>
             <button className="ml-auto text-[11px] text-neutral-500 hover:text-neutral-200" onClick={() => setSelected(new Set())}>
               Clear
             </button>
@@ -803,13 +803,13 @@ export function DevicesRoute() {
                     <td data-label="Added" className="px-4 py-3 text-[11px] text-neutral-600">{formatDate(device.created_at)}</td>
                     <td data-card="actions" className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
-                        <button className="inline-flex items-center gap-1 rounded border border-green-500/25 px-2 py-1 text-[10px] text-ops-green hover:bg-green-500/10" onClick={() => setSelectedRadio(device)}>
+                        <Button variant="outline" tone="green" size="xs" onClick={() => setSelectedRadio(device)}>
                           <MessageSquare size={11} /> Open radio
-                        </button>
+                        </Button>
                         {canManageDevices ? (
-                        <button className="rounded border border-white/10 px-2 py-1 text-[10px] text-neutral-500 hover:border-ops-green hover:text-ops-green" onClick={() => openEdit(device)}>
+                        <Button variant="outline" size="xs" onClick={() => openEdit(device)}>
                           Edit
-                        </button>
+                        </Button>
                         ) : null}
                         {isPlatformAdmin ? (
                           <button
@@ -818,14 +818,18 @@ export function DevicesRoute() {
                                 ? "border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
                                 : "border-red-500/20 text-red-400/70 hover:border-ops-red hover:text-ops-red"
                             }`}
-                            onClick={() => {
+                            onClick={async () => {
                               // The orphan case is the safe one and says so: the
                               // network has already let this radio go, so there
                               // is nothing left here to take out of service.
-                              const prompt = device.pocstars_orphaned
-                                ? `Retire ${device.name || device.device_id}? The radio network no longer lists it, so this only clears the record here.`
-                                : `Remove device ${device.device_id}?`;
-                              if (window.confirm(prompt)) deleteMutation.mutate(device.device_id);
+                              const question = device.pocstars_orphaned
+                                ? {
+                                    title: `Retire ${device.name || device.device_id}?`,
+                                    message: "The radio network no longer lists it, so this only clears the record here.",
+                                    confirmLabel: "Retire",
+                                  }
+                                : { title: `Remove device ${device.device_id}?`, confirmLabel: "Remove" };
+                              if (await confirm(question)) deleteMutation.mutate(device.device_id);
                             }}
                           >
                             <Trash2 size={11} /> {device.pocstars_orphaned ? "Retire" : "Remove"}
@@ -884,16 +888,6 @@ export function DevicesRoute() {
   );
 }
 
-function Field({ label, required, wide, children }) {
-  return (
-    <label className={`flex flex-col gap-1 ${wide ? "md:col-span-2 lg:col-span-3" : ""}`}>
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">
-        {label} {required ? <span className="text-ops-green">*</span> : null}
-      </span>
-      {children}
-    </label>
-  );
-}
 
 // Who is carrying this handset. MOMAS owns this fact - the radio network only
 // knows the device label - so it is edited in place rather than imported.
@@ -942,13 +936,14 @@ function OperatorCell({ device, canEdit, onSaved }) {
           if (event.key === "Escape") setEditing(false);
         }}
       />
-      <button
-        className="rounded bg-ops-green px-1.5 py-0.5 text-[10px] font-bold text-black disabled:opacity-50"
+      <Button
+        tone="green"
+        size="xs"
         disabled={mutation.isPending}
         onClick={() => mutation.mutate(value)}
       >
         <Check size={10} />
-      </button>
+      </Button>
       <button className="text-neutral-500 hover:text-neutral-200" onClick={() => setEditing(false)} aria-label="Cancel">
         <X size={11} />
       </button>
@@ -956,6 +951,3 @@ function OperatorCell({ device, canEdit, onSaved }) {
   );
 }
 
-function Muted() {
-  return <span className="text-neutral-700">-</span>;
-}

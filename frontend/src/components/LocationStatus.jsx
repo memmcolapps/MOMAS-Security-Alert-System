@@ -1,6 +1,7 @@
 import { LocateFixed, LocateOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useFollow } from "../lib/follow-session";
+import { Button } from "./ui";
 
 const STATES = {
   granted: { dot: "bg-ops-green", label: "Location on", tone: "text-ops-green" },
@@ -51,13 +52,15 @@ export function LocationStatus() {
 
   return (
     <div className="relative" ref={boxRef}>
-      <button
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-white/10 px-2 py-1.5 text-[10px] font-bold hover:border-white/25"
+      <Button
+        variant="outline"
+        size="xs"
+        className="whitespace-nowrap"
         onClick={() => setOpen((value) => !value)}
       >
         <span className={`h-1.5 w-1.5 rounded-full ${state.dot}`} />
         <span className={state.tone}>{state.label}</span>
-      </button>
+      </Button>
       {open ? <Panel {...{ permission, requestLocationAccess, mobileStation, setMobileStation, asking, setAsking }} /> : null}
     </div>
   );
@@ -109,8 +112,10 @@ function Panel({ permission, requestLocationAccess, mobileStation, setMobileStat
             <p className="text-[10px] text-neutral-400">
               Location has not been granted yet. Do it now, while parked.
             </p>
-            <button
-              className="mt-2 w-full rounded bg-ops-green px-3 py-1.5 text-[11px] font-bold text-black disabled:opacity-50"
+            <Button
+              tone="green"
+              size="sm"
+              className="mt-2 w-full"
               disabled={asking}
               onClick={async () => {
                 setAsking(true);
@@ -119,7 +124,7 @@ function Panel({ permission, requestLocationAccess, mobileStation, setMobileStat
               }}
             >
               {asking ? "Waiting for the prompt…" : "Turn on location"}
-            </button>
+            </Button>
           </>
         )}
         <p className="mt-2 text-[10px] text-neutral-600">

@@ -3,6 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { KeyRound, Save } from "lucide-react";
 import { useState } from "react";
 import { changePassword, setAuthToken } from "../lib/api";
+import { PasswordInput } from "../components/PasswordInput";
+import { Button, Field } from "../components/ui";
 
 export function ChangePasswordRoute() {
   const navigate = useNavigate();
@@ -47,45 +49,34 @@ export function ChangePasswordRoute() {
           </div>
         </div>
 
-        <Field label="Temporary password">
-          <input
-            className="field-input"
-            type="password"
+        <Field className="mb-3" label="Temporary password">
+          <PasswordInput
+            autoComplete="current-password"
             value={form.current_password}
             onChange={(event) => setForm({ ...form, current_password: event.target.value })}
           />
         </Field>
-        <Field label="New password">
-          <input
-            className="field-input"
-            type="password"
+        <Field className="mb-3" label="New password">
+          <PasswordInput
+            autoComplete="new-password"
             value={form.new_password}
             onChange={(event) => setForm({ ...form, new_password: event.target.value })}
           />
         </Field>
-        <Field label="Confirm new password">
-          <input
-            className="field-input"
-            type="password"
+        <Field className="mb-3" label="Confirm new password">
+          <PasswordInput
+            autoComplete="new-password"
             value={form.confirm_password}
             onChange={(event) => setForm({ ...form, confirm_password: event.target.value })}
           />
         </Field>
 
         {error ? <p className="mb-3 text-xs text-ops-red">{error}</p> : null}
-        <button className="inline-flex w-full items-center justify-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-50" disabled={mutation.isPending}>
+        <Button className="w-full" type="submit" disabled={mutation.isPending}>
           <Save size={14} /> {mutation.isPending ? "Saving..." : "Save new password"}
-        </button>
+        </Button>
       </form>
     </main>
   );
 }
 
-function Field({ label, children }) {
-  return (
-    <label className="mb-3 flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</span>
-      {children}
-    </label>
-  );
-}

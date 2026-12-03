@@ -3,7 +3,8 @@ import { CalendarClock, Check, CreditCard, Pencil, Search, X } from "lucide-reac
 import { useMemo, useState } from "react";
 import { getMe, getOrganizationLicences, rechargeOrganizationLicences, setOrganizationYearCards } from "../../lib/api";
 import { isPlatformOperator, isPlatformOwner } from "../../lib/platform-roles";
-import { Empty, FilterChips, List, SkeletonRows, formatDateTime, plural } from "./shared";
+import { formatDateTime, plural } from "./shared";
+import { Button, Empty, FilterChips, List, SectionLabel, SkeletonRows } from "../ui";
 
 const DAY = 86_400_000;
 const SOON_DAYS = 30;
@@ -218,7 +219,7 @@ export function LicencesTab({ orgId }) {
               className={`flex items-center gap-3 px-4 py-2.5 text-[12px] ${canRecharge ? "cursor-pointer hover:bg-white/[0.03]" : ""} ${checked ? "bg-white/[0.04]" : ""}`}
             >
               {canRecharge ? (
-                <input type="checkbox" className="accent-red-500" checked={checked} onChange={() => toggle(account.uid)} />
+                <input type="checkbox" checked={checked} onChange={() => toggle(account.uid)} />
               ) : null}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-neutral-100">{account.name}</span>
@@ -241,7 +242,7 @@ export function LicencesTab({ orgId }) {
 function Stat({ label, value, hint, tone = "", loading }) {
   return (
     <div className="glass-panel rounded-lg px-4 py-3">
-      <p className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</p>
+      <SectionLabel as="p">{label}</SectionLabel>
       {loading ? (
         <span className="mt-2 block h-6 w-12 animate-pulse rounded bg-white/[0.07]" />
       ) : (
@@ -289,7 +290,7 @@ function CardBalance({ value, loading, canEdit, saving, onSave }) {
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Escape") setDraft(null); }}
           />
-          <button type="submit" disabled={!valid} aria-label="Save" className="rounded bg-ops-red p-1.5 text-black disabled:opacity-40"><Check size={12} /></button>
+          <Button size="sm" square type="submit" disabled={!valid} aria-label="Save"><Check size={12} /></Button>
           <button type="button" aria-label="Cancel" className="rounded p-1.5 text-neutral-500 hover:text-neutral-100" onClick={() => setDraft(null)}><X size={12} /></button>
         </form>
       ) : (
@@ -334,14 +335,13 @@ function RechargeBar({ count, cards, canOwn, pending, onClear, onRecharge }) {
           <span className={short ? "text-red-300" : "text-neutral-500"}>
             {short ? `Needs ${plural(cost, "card")}, only ${cards} left` : `Uses ${plural(cost, "card")} of ${cards}`}
           </span>
-          <button
-            type="button"
+          <Button
+            className="ml-auto"
             disabled={short || pending}
             onClick={() => onRecharge({ years })}
-            className="ml-auto inline-flex items-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
           >
             <CreditCard size={13} /> {pending ? "Recharging…" : `Recharge ${plural(count, "account")}`}
-          </button>
+          </Button>
         </>
       ) : (
         <>
@@ -354,14 +354,13 @@ function RechargeBar({ count, cards, canOwn, pending, onClear, onRecharge }) {
             onChange={(event) => setReason(event.target.value)}
           />
           <span className="text-neutral-500">No cards used</span>
-          <button
-            type="button"
+          <Button
+            className="ml-auto"
             disabled={!until || pending}
             onClick={() => onRecharge({ until, reason: reason.trim() || undefined })}
-            className="ml-auto inline-flex items-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
           >
             <CalendarClock size={13} /> {pending ? "Saving…" : `Set date on ${plural(count, "account")}`}
-          </button>
+          </Button>
         </>
       )}
       <button type="button" aria-label="Clear selection" className="rounded p-1 text-neutral-500 hover:text-neutral-100" onClick={onClear}>

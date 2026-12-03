@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, CheckCircle2, CircleSlash, ShieldCheck, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getPlatformStats, getServerStatus, pingServer } from "../lib/api";
+import { Card, Empty, SectionLabel, SegmentedControl } from "../components/ui";
 
 const RANGES = [
   { id: "24h", label: "24 hours" },
@@ -50,20 +51,12 @@ export function StatsRoute() {
               Updated {new Date(stats.generated_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </span>
           ) : null}
-          <div className="inline-flex rounded-md border border-white/10 bg-white/[0.03] p-0.5" role="group" aria-label="Period">
-            {RANGES.map((option) => (
-              <button
-                key={option.id}
-                aria-pressed={range === option.id}
-                onClick={() => setRange(option.id)}
-                className={`rounded px-3 py-1 text-[11px] font-bold transition ${
-                  range === option.id ? "bg-ops-red text-black" : "text-neutral-400 hover:text-neutral-100"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Period"
+            value={range}
+            onChange={setRange}
+            options={RANGES.map((option) => ({ value: option.id, label: option.label }))}
+          />
         </div>
       </header>
 
@@ -75,7 +68,7 @@ export function StatsRoute() {
             {query.error?.message || "The stats could not be loaded."}
           </div>
         ) : !stats ? (
-          <Skeleton />
+          <StatsSkeleton />
         ) : (
           <Body stats={stats} />
         )}
@@ -113,9 +106,9 @@ function Body({ stats }) {
         />
       </section>
 
-      <SectionTitle>SOS alarms</SectionTitle>
+      <SectionLabel as="h2" className="mb-2 mt-8 text-xs text-neutral-400">SOS alarms</SectionLabel>
       <section className="grid gap-3 lg:grid-cols-2">
-        <Card title={stats.unit === "hour" ? "Alarms per hour" : "Alarms per day"}>
+        <Card inset title={stats.unit === "hour" ? "Alarms per hour" : "Alarms per day"}>
           <StackedBars
             unit={stats.unit}
             points={sos.series.map((point) => ({
@@ -128,7 +121,7 @@ function Body({ stats }) {
             empty="No alarms in this period."
           />
         </Card>
-        <Card title="From button press to console">
+        <Card inset title="From button press to console">
           <Facts
             rows={[
               ["Typical delay", duration(sos.delay_p50)],
@@ -150,7 +143,7 @@ function Body({ stats }) {
         </Card>
       </section>
 
-      <SectionTitle>What can fail</SectionTitle>
+      <SectionLabel as="h2" className="mb-2 mt-8 text-xs text-neutral-400">What can fail</SectionLabel>
       <section className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.02]">
         {lines.map((line) => (
           <LineRow key={line.id} line={line} />
@@ -159,21 +152,21 @@ function Body({ stats }) {
       {stats.areas.length || stats.feeds.length ? (
         <section className="mt-3 grid gap-3 lg:grid-cols-2">
           {stats.areas.length ? (
-            <Card title="Server errors by part of the app">
+            <Card inset title="Server errors by part of the app">
               <Facts rows={stats.areas.map((area) => [area.area, `${area.errors} of ${area.requests.toLocaleString()}`])} />
             </Card>
           ) : null}
           {stats.feeds.length ? (
-            <Card title="News sources that failed">
+            <Card inset title="News sources that failed">
               <Facts rows={stats.feeds.map((feed) => [feed.source, `${feed.failed} failed, ${feed.ok} worked`])} />
             </Card>
           ) : null}
         </section>
       ) : null}
 
-      <SectionTitle>Security</SectionTitle>
+      <SectionLabel as="h2" className="mb-2 mt-8 text-xs text-neutral-400">Security</SectionLabel>
       <section className="grid gap-3 lg:grid-cols-2">
-        <Card title={`${passing} of ${security.checks.length} checks pass`}>
+        <Card inset title={`${passing} of ${security.checks.length} checks pass`}>
           <ul className="divide-y divide-white/5">
             {security.checks.map((check) => (
               <li key={check.id} className="flex items-start gap-2.5 py-2">
@@ -190,7 +183,7 @@ function Body({ stats }) {
           </p>
         </Card>
 
-        <Card title="Requests turned away">
+        <Card inset title="Requests turned away">
           <StackedBars
             unit={stats.unit}
             points={security.series.map((point) => ({
@@ -222,7 +215,7 @@ function Body({ stats }) {
       </section>
 
       <section className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Card title="Where it came from">
+        <Card inset title="Where it came from">
           {security.top_ips.length ? (
             <Facts
               rows={security.top_ips.map((row) => [
@@ -231,7 +224,7 @@ function Body({ stats }) {
               ])}
             />
           ) : (
-            <Empty>No addresses recorded.</Empty>
+            <Empty compact>No addresses recorded.</Empty>
           )}
           {security.targeted.length ? (
             <>
@@ -248,7 +241,7 @@ function Body({ stats }) {
           ) : null}
         </Card>
         {security.recent.length ? (
-          <Card title="Most recent">
+          <Card inset title="Most recent">
             <div className="divide-y divide-white/5">
               {security.recent.map((event) => (
                 <div key={event.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5 text-[11px]">
@@ -509,7 +502,7 @@ function ms(value) {
 function Tile({ label, value, hint, tone }) {
   return (
     <div className="rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3.5">
-      <div className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">{label}</div>
+      <SectionLabel as="div">{label}</SectionLabel>
       <div className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-neutral-100 tabular-nums">{value}</div>
       <div className={`mt-0.5 flex items-center gap-1 text-[11px] ${tone === "warn" ? "text-amber-200" : "text-neutral-500"}`}>
         {tone === "warn" ? <AlertTriangle size={11} /> : null}
@@ -519,18 +512,7 @@ function Tile({ label, value, hint, tone }) {
   );
 }
 
-function SectionTitle({ children }) {
-  return <h2 className="mb-2 mt-8 text-xs font-bold uppercase tracking-wide text-neutral-400">{children}</h2>;
-}
 
-function Card({ title, children }) {
-  return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-      <h3 className="mb-3 text-xs font-bold text-neutral-200">{title}</h3>
-      {children}
-    </div>
-  );
-}
 
 function Facts({ rows }) {
   return (
@@ -554,9 +536,6 @@ function Mini({ label, value }) {
   );
 }
 
-function Empty({ children }) {
-  return <p className="py-4 text-center text-[11px] text-neutral-600">{children}</p>;
-}
 
 function CheckIcon({ state }) {
   if (state === "ok") return <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-ops-green" aria-label="Pass" />;
@@ -621,7 +600,7 @@ function StackedBars({ points, unit, empty }) {
   const [active, setActive] = useState(null);
   const totals = points.map((point) => point.parts.reduce((sum, part) => sum + part.value, 0));
   const max = Math.max(...totals, 0);
-  if (!max) return <Empty>{empty}</Empty>;
+  if (!max) return <Empty compact>{empty}</Empty>;
 
   const top = niceCeil(max);
   const shown = active ?? points.length - 1;
@@ -692,7 +671,7 @@ function StackedBars({ points, unit, empty }) {
   );
 }
 
-function Skeleton() {
+function StatsSkeleton() {
   return (
     <div className="animate-pulse" aria-busy="true" aria-label="Loading">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

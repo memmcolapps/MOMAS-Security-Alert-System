@@ -63,6 +63,7 @@ import {
   todayISO,
   typeIcons,
 } from "../lib/domain";
+import { Button } from "../components/ui";
 
 const modes = [
   ["today", "Today"],
@@ -1145,14 +1146,17 @@ export function OperationsRoute() {
 
         {canTriggerScrape ? (
           <div className="border-t border-white/10 p-3.5">
-            <button
-              className="flex w-full items-center justify-center gap-2 rounded border border-ops-line bg-red-500/10 p-2 text-[10px] font-bold text-ops-red hover:bg-red-500/20 disabled:opacity-40"
+            <Button
+              variant="outline"
+              tone="red"
+              size="xs"
+              className="w-full"
               disabled={scrapeMutation.isPending}
               onClick={() => scrapeMutation.mutate()}
             >
               <RefreshCw size={13} className={scrapeMutation.isPending ? "animate-spin" : ""} />
               Trigger Manual Scrape
-            </button>
+            </Button>
             {scrapeMutation.error ? (
               <p className="mt-2 text-[10px] text-ops-red">{scrapeMutation.error.message}</p>
             ) : null}
@@ -1197,13 +1201,13 @@ export function OperationsRoute() {
             </p>
           </div>
           {isRadioSos(activeAlerts[0]) && !trackedIds.has(String(activeAlerts[0].device_id)) ? (
-            <button
-              type="button"
-              className="shrink-0 rounded bg-red-500 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-red-400"
+            <Button
+              size="xs"
+              className="shrink-0"
               onClick={() => trackRadio(activeAlerts[0].device_id)}
             >
               Track
-            </button>
+            </Button>
           ) : null}
           <Link to="/alarms" className="shrink-0 rounded border border-red-500/40 px-2.5 py-1.5 text-[9px] font-bold text-red-300 hover:bg-red-500/10">
             Open alarms
@@ -1266,12 +1270,15 @@ function IncidentEvidenceDrawer({ incident, evidence, loading, onClose }) {
             <X size={14} />
           </button>
         </div>
-        <button
-          className="mb-3 inline-flex items-center gap-2 rounded border border-ops-line bg-red-500/10 px-3 py-1.5 text-[10px] font-bold text-ops-red hover:bg-red-500/20"
+        <Button
+          variant="outline"
+          tone="red"
+          size="xs"
+          className="mb-3"
           onClick={() => downloadIncidentReport(incident.id)}
         >
           <Download size={12} /> Download report
-        </button>
+        </Button>
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded border border-white/10 bg-black/25 p-2">

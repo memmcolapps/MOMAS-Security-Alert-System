@@ -3,10 +3,13 @@ import { KeyRound, ShieldAlert, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { DeviceRows, SessionRows, SmallButton } from "../components/security/DeviceLists";
 import { endMySession, getMe, getMySessions, reportDeviceLost, setAppPin, setPanicSecrets } from "../lib/api";
+import { PasswordInput } from "../components/PasswordInput";
+import { Button, Card, Field, SkeletonRows, useConfirm } from "../components/ui";
 
 // A person's own sign-in security: where they are signed in, a "lost phone"
 // button, their app PIN, and their panic password and PIN.
 export function AccountSecurityRoute() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const meQuery = useQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 60_000 });
   const sessionsQuery = useQuery({ queryKey: ["my-sessions"], queryFn: getMySessions, refetchInterval: 30_000 });
@@ -53,7 +56,7 @@ export function AccountSecurityRoute() {
             </SmallButton>
           ) : null}
         >
-          {sessionsQuery.isLoading ? <Skeleton /> : (
+          {sessionsQuery.isLoading ? <SkeletonRows count={2} /> : (
             <SessionRows
               sessions={sessions}
               actions={(session) => session.current ? null : (
@@ -68,15 +71,17 @@ export function AccountSecurityRoute() {
           <p className="mb-2 text-[12px] text-neutral-400">
             Reporting a device lost signs it out, blocks it from signing in again, and tells your control room.
           </p>
-          {sessionsQuery.isLoading ? <Skeleton /> : (
+          {sessionsQuery.isLoading ? <SkeletonRows count={2} /> : (
             <DeviceRows
               devices={devices}
               actions={(device) => device.status === "blocked" || device.id === currentDeviceId ? null : (
                 <SmallButton
                   danger
                   disabled={lostMutation.isPending}
-                  onClick={() => {
-                    if (window.confirm(`Report "${device.label}" lost? It will be signed out and blocked.`)) lostMutation.mutate(device.id);
+                  onClick={async () => {
+                    if (await confirm({ title: `Report "${device.label}" lost?`, message: "It will be signed out and blocked.", confirmLabel: "Report lost" })) {
+                      lostMutation.mutate(device.id);
+                    }
                   }}
                 >
                   Report lost
@@ -95,42 +100,18 @@ export function AccountSecurityRoute() {
   );
 }
 
-function Card({ icon: Icon, title, action, children }) {
-  return (
-    <section className="glass-panel rounded-lg p-4 md:p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-100">
-          <Icon size={15} className="text-ops-red" /> {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
 
-function Skeleton() {
-  return (
-    <div className="space-y-2 py-1">
-      {[0, 1].map((row) => <div key={row} className="h-10 animate-pulse rounded bg-white/[0.05]" />)}
-    </div>
-  );
-}
 
 function SecretField({ label, value, onChange, numeric, hint }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</span>
-      <input
-        className="field-input"
-        type="password"
+    <Field label={label} hint={hint}>
+      <PasswordInput
         autoComplete="new-password"
         inputMode={numeric ? "numeric" : undefined}
         value={value}
         onChange={(event) => onChange(numeric ? event.target.value.replace(/\D/g, "").slice(0, 8) : event.target.value)}
       />
-      {hint ? <span className="text-[10px] text-neutral-600">{hint}</span> : null}
-    </label>
+    </Field>
   );
 }
 
@@ -159,9 +140,9 @@ function PinCard({ hasPin }) {
       >
         <SecretField label="Your password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
         <SecretField label={hasPin ? "New PIN" : "PIN"} numeric value={form.pin} onChange={(pin) => setForm({ ...form, pin })} />
-        <button className="rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-50" disabled={mutation.isPending || !form.password || form.pin.length < 4}>
+        <Button type="submit" disabled={mutation.isPending || !form.password || form.pin.length < 4}>
           {mutation.isPending ? "Saving…" : hasPin ? "Change PIN" : "Set PIN"}
-        </button>
+        </Button>
       </form>
       {mutation.isSuccess ? <p className="mt-2 text-[11px] text-emerald-300">PIN saved.</p> : null}
       {mutation.error ? <p className="mt-2 text-[11px] text-ops-red">{mutation.error.message}</p> : null}
@@ -225,12 +206,12 @@ function PanicCard({ user }) {
           hint="4 to 8 digits, for the lock screen"
         />
         <div className="flex flex-wrap gap-2 sm:col-span-3">
-          <button
-            className="rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-50"
+          <Button
+            type="submit"
             disabled={mutation.isPending || !form.password || (!form.panic_password && !form.panic_pin)}
           >
             {mutation.isPending ? "Saving…" : "Save"}
-          </button>
+          </Button>
           {user?.has_panic_password || user?.has_panic_pin ? (
             <SmallButton danger disabled={!form.password || mutation.isPending} onClick={clear}>Remove both</SmallButton>
           ) : null}

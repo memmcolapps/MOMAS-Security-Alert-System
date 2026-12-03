@@ -1,5 +1,6 @@
 import { Laptop, MapPin, Smartphone } from "lucide-react";
 import { formatDateTime, relativeAge } from "../org/shared";
+import { Button } from "../ui";
 
 // The sign-ins and devices of one person, shared by their own Security page
 // and the panel an admin opens from People. Actions are passed in, so each
@@ -36,21 +37,20 @@ function Place({ lat, lon }) {
   );
 }
 
+// A compact row action: `primary` for the main one, `danger` for sign-out,
+// block and report-lost.
 export function SmallButton({ children, onClick, danger, disabled, primary }) {
-  const tone = primary
-    ? "border-transparent bg-ops-red text-black hover:opacity-85"
-    : danger
-      ? "border-red-500/25 text-red-300/90 hover:border-ops-red hover:text-ops-red"
-      : "border-white/10 text-neutral-300 hover:border-white/25 hover:text-neutral-100";
   return (
-    <button
-      type="button"
+    <Button
+      variant={primary ? "solid" : "outline"}
+      tone={primary ? "red" : danger ? "red" : "neutral"}
+      size="sm"
       disabled={disabled}
       onClick={onClick}
-      className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-bold transition active:scale-[0.97] disabled:opacity-40 ${tone}`}
+      className="shrink-0"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 

@@ -4,6 +4,7 @@ import { itinerary, radioStateAt } from "../lib/fleet-replay";
 import { compassFor } from "../lib/radio-motion";
 import { replayPosition } from "../lib/radio-replay";
 import { clock, duration } from "./ReplayTimeline";
+import { Button } from "./ui";
 
 export const WINDOW_CHOICES = [
   ["1h", "Last hour"],
@@ -131,13 +132,13 @@ function CustomWindow({ onApply }) {
         To
         <input type="time" value={end} onChange={(event) => setEnd(event.target.value)} className="rounded border border-white/10 bg-black px-1 py-0.5 text-[11px] text-neutral-100 [color-scheme:dark]" />
       </label>
-      <button
+      <Button
+        size="sm"
         disabled={!valid}
         onClick={() => onApply({ from, to })}
-        className="rounded bg-ops-red px-2.5 py-1 text-[11px] font-bold text-black disabled:opacity-40"
       >
         Show
-      </button>
+      </Button>
     </div>
   );
 }
@@ -309,9 +310,9 @@ export function ReplayFleetPanel({
                       >
                         <Crosshair size={11} /> {follow ? "Following" : "Follow on map"}
                       </button>
-                      <button onClick={() => onFocus(null)} className="rounded border border-white/10 px-2 py-0.5 text-[10.5px] font-bold text-neutral-400 hover:text-neutral-100">
+                      <Button variant="outline" size="xs" onClick={() => onFocus(null)}>
                         Back to all radios
-                      </button>
+                      </Button>
                     </div>
                     <Itinerary radio={radio} time={time} onTime={onTime} onPan={onPan} />
                   </div>
@@ -329,7 +330,7 @@ export function ReplayFleetPanel({
                 Stayed put ({fleet.still.length})
               </button>
               <label className="ml-auto inline-flex cursor-pointer items-center gap-1 text-[10px] text-neutral-500">
-                <input type="checkbox" checked={showStill} onChange={(event) => onShowStill(event.target.checked)} className="accent-ops-red" />
+                <input type="checkbox" checked={showStill} onChange={(event) => onShowStill(event.target.checked)} />
                 Show on map
               </label>
             </div>

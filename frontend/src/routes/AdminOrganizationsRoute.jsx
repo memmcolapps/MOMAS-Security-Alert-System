@@ -13,6 +13,7 @@ import {
 import { NIGERIAN_STATES } from "../lib/domain";
 import { MODULES, MODULE_OPTIONS } from "../lib/modules";
 import { isPlatformOperator } from "../lib/platform-roles";
+import { Button, Field, SectionLabel } from "../components/ui";
 
 // The platform home: every organization, how its radios are doing, and what
 // needs someone's attention. It replaces the Companies list and the Radio
@@ -159,24 +160,21 @@ export function AdminOrganizationsRoute() {
           </div>
           {canWrite ? (
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-md border border-white/15 px-3 py-2 text-xs font-bold text-neutral-200 hover:bg-white/5 disabled:opacity-50"
+              <Button
+                variant="outline"
                 disabled={syncMutation.isPending}
                 onClick={() => syncMutation.mutate()}
                 title="Read every company, channel and radio from the radio network now"
               >
                 <RefreshCw size={13} className={syncMutation.isPending ? "animate-spin" : ""} />
                 {syncMutation.isPending ? "Syncing…" : "Sync radio network"}
-              </button>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85"
+              </Button>
+              <Button
                 onClick={() => setCreating((value) => !value)}
               >
                 {creating ? <X size={14} /> : <Plus size={14} />}
                 {creating ? "Cancel" : "New organization"}
-              </button>
+              </Button>
             </div>
           ) : null}
         </header>
@@ -249,7 +247,7 @@ export function AdminOrganizationsRoute() {
                     <label key={value} className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-red-500/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
                       <input
                         type="checkbox"
-                        className="accent-red-500"
+                       
                         checked={checked}
                         onChange={() => setOrgForm((current) => ({
                           ...current,
@@ -267,9 +265,9 @@ export function AdminOrganizationsRoute() {
             <StatePicker value={orgForm} onChange={setOrgForm} />
             {createMutation.error ? <p className="mt-3 text-xs text-ops-red">{createMutation.error.message}</p> : null}
             <p className="mt-3 text-[11px] text-neutral-500">Its company and console seats are created on the radio network automatically.</p>
-            <button className="mt-4 inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50" disabled={createMutation.isPending || !orgForm.name.trim() || !orgForm.modules.length}>
+            <Button className="mt-4" type="submit" disabled={createMutation.isPending || !orgForm.name.trim() || !orgForm.modules.length}>
               <Plus size={14} /> {createMutation.isPending ? "Creating…" : "Create organization"}
-            </button>
+            </Button>
           </form>
         ) : null}
 
@@ -442,14 +440,14 @@ function WaitingRadios({ radios, organizations, canWrite }) {
                   <option value="">Choose organization</option>
                   {choices.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
                 </select>
-                <button
-                  type="button"
-                  className="rounded-md bg-ops-green px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-85 disabled:opacity-40"
+                <Button
+                  tone="green"
+                  size="sm"
                   disabled={!targets[radio.device_id] || mutation.isPending}
                   onClick={() => mutation.mutate({ deviceId: radio.device_id, orgId: targets[radio.device_id] })}
                 >
                   Give
-                </button>
+                </Button>
               </span>
             ) : null}
           </div>
@@ -460,14 +458,6 @@ function WaitingRadios({ radios, organizations, canWrite }) {
   );
 }
 
-function Field({ label, children }) {
-  return (
-    <label className="mb-3 flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 function StatePicker({ value, onChange }) {
   const states = value.states || [];
@@ -478,7 +468,7 @@ function StatePicker({ value, onChange }) {
 
   return (
     <div className="mt-2">
-      <p className="mb-2 text-[10px] uppercase tracking-wide text-neutral-500">States it can see</p>
+      <SectionLabel as="p" className="mb-2">States it can see</SectionLabel>
       <label className="mb-3 flex items-center gap-2 text-xs text-neutral-300">
         <input type="checkbox" checked={Boolean(value.all_states)} onChange={(event) => onChange({ ...value, all_states: event.target.checked })} />
         All states

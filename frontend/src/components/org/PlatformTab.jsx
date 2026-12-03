@@ -6,6 +6,7 @@ import { deleteOrganization, getMe, getOrganization, getOrganizationDeletionImpa
 import { MODULES, MODULE_OPTIONS } from "../../lib/modules";
 import { NIGERIAN_STATES } from "../../lib/domain";
 import { isPlatformOperator, isPlatformOwner } from "../../lib/platform-roles";
+import { Button, Field, Switch } from "../ui";
 
 // Support can open this page - reading every tenant is the point of the tier -
 // so each section asks what the viewer may change rather than assuming the
@@ -157,7 +158,7 @@ function OverviewSection({ organization, onSaved, onDirtyChange }) {
               <label key={value} className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${checked ? "border-ops-red/50 bg-red-500/10 text-neutral-100" : "border-white/10 bg-white/[0.02] text-neutral-400"}`}>
                 <input
                   type="checkbox"
-                  className="accent-red-500"
+                 
                   checked={checked}
                   disabled={checked && draft.modules.length === 1}
                   onChange={() => edit({
@@ -203,13 +204,12 @@ function SaveRow({
   }
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        className="inline-flex items-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
+      <Button
         disabled={mutation.isPending || !dirty}
         onClick={onSave}
       >
         <Save size={13} /> {mutation.isPending ? "Saving…" : label}
-      </button>
+      </Button>
       {dirty ? (
         <span className="text-[11px] text-amber-300">Unsaved changes</span>
       ) : null}
@@ -298,9 +298,10 @@ function RadioSection({
               cannot hold channels or radios. This usually means the setup
               failed when the organization was created.
             </p>
-            <button
+            <Button
+              tone="green"
+              className="mt-3"
               hidden={!canWrite}
-              className="mt-3 inline-flex items-center gap-2 rounded bg-ops-green px-4 py-2 text-xs font-bold text-black disabled:opacity-50"
               disabled={provisionMutation.isPending}
               onClick={() => provisionMutation.mutate()}
             >
@@ -308,7 +309,7 @@ function RadioSection({
               {provisionMutation.isPending
                 ? "Setting up…"
                 : "Set up on the radio network"}
-            </button>
+            </Button>
             {provisionMutation.error ? (
               <p className="mt-2 text-xs text-ops-red">
                 {provisionMutation.error.message}
@@ -428,8 +429,11 @@ function DangerZone({ organization }) {
             without losing its data, set its status to Suspended above instead.
           </p>
         </div>
-        <button
-          className="shrink-0 rounded border border-red-500/30 px-3 py-2 text-[11px] font-bold text-red-300 hover:border-ops-red hover:text-ops-red"
+        <Button
+          variant="outline"
+          tone="red"
+          size="sm"
+          className="shrink-0"
           onClick={() => {
             setOpen((value) => !value);
             setConfirmation("");
@@ -437,7 +441,7 @@ function DangerZone({ organization }) {
           }}
         >
           {open ? "Cancel" : "Delete organization"}
-        </button>
+        </Button>
       </div>
 
       {open ? (
@@ -542,8 +546,8 @@ function DangerZone({ organization }) {
             </p>
           ) : null}
 
-          <button
-            className="mt-3 inline-flex items-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-40"
+          <Button
+            className="mt-3"
             disabled={
               !matches || deleteMutation.isPending || impactQuery.isLoading
             }
@@ -553,7 +557,7 @@ function DangerZone({ organization }) {
             {deleteMutation.isPending
               ? "Deleting…"
               : `Permanently delete ${organization.name}`}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>
@@ -574,16 +578,6 @@ function ImpactLine({ count, one, many, tail }) {
   );
 }
 
-function Field({ label, children }) {
-  return (
-    <label className="mb-3 flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
 
 function StatePicker({ value, onChange }) {
   const states = value.states || [];
@@ -808,23 +802,13 @@ function OnlineStatusPanel({ organization, devices, canWrite }) {
             from all of them.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Watcher"
+        <Switch
+          className="mt-0.5"
+          label="Watcher"
+          checked={enabled}
           disabled={!canWrite || mutation.isPending}
-          onClick={() => mutation.mutate(!enabled)}
-          className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-            enabled ? "bg-ops-green" : "bg-white/15"
-          }`}
-        >
-          <span
-            className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-              enabled ? "translate-x-[22px]" : "translate-x-0.5"
-            }`}
-          />
-        </button>
+          onChange={(next) => mutation.mutate(next)}
+        />
       </div>
       <p className="mt-3 text-[11px] text-neutral-400">
         {discovered
@@ -865,8 +849,9 @@ function SeatTopUpButton({ organization }) {
   });
   return (
     <div className="mt-2">
-      <button
-        className="rounded-md border border-white/15 px-3 py-1.5 text-[11px] font-bold text-neutral-200 hover:bg-white/5 disabled:opacity-50"
+      <Button
+        variant="outline"
+        size="sm"
         disabled={mutation.isPending}
         onClick={() => {
           setMessage("");
@@ -874,7 +859,7 @@ function SeatTopUpButton({ organization }) {
         }}
       >
         {mutation.isPending ? "Checking…" : "Match seats on the radio network"}
-      </button>
+      </Button>
       {message ? (
         <p className="mt-1 text-[11px] text-neutral-400">{message}</p>
       ) : null}

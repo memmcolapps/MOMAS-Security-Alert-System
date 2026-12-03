@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { reverseGeocode, sendRadioMessage } from "../lib/api";
 import { useLiveRadioSession } from "../lib/live-radio-session";
 import { TalkButton, isOnAir, talkLabel, useTalkSecondsLeft } from "./TalkButton";
+import { Button, SectionLabel } from "./ui";
 
 function formatRadioTime(value) {
   if (!value) return "Unknown time";
@@ -183,12 +184,13 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                     </button>
                   ) : null}
                   {onReplay ? (
-                    <button
-                      className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-[10px] font-bold text-neutral-200 hover:border-violet-400 hover:text-violet-300"
+                    <Button
+                      variant="outline"
+                      size="xs"
                       onClick={onReplay}
                     >
                       <History size={11} /> Replay
-                    </button>
+                    </Button>
                   ) : null}
                   {onShowOnMap ? (
                     <button
@@ -245,22 +247,26 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                   In a call with {liveRadio.callDevice.name || liveRadio.callDevice.device_id}. End it before
                   calling this radio.
                 </p>
-                <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded border border-red-500/25 px-3 py-1.5 text-[10px] text-red-300 hover:bg-red-500/10"
+                <Button
+                  variant="outline"
+                  tone="red"
+                  size="xs"
+                  className="w-full"
                   onClick={liveRadio.endCall}
                 >
                   <PhoneOff size={12} /> End that call
-                </button>
+                </Button>
               </div>
             ) : !inCallWithThis ? (
               <div className="space-y-2">
-                <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ops-green px-3 py-2 text-xs font-bold text-black hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+                <Button
+                  tone="green"
+                  className="w-full"
                   disabled={liveRadio.callState === "connecting" || !online}
                   onClick={() => liveRadio.callRadio(device)}
                 >
                   <Phone size={15} /> Call this radio
-                </button>
+                </Button>
                 {/* Calling an offline handset used to be an available button
                     that simply timed out; the state is known, so say it. */}
                 {!online ? (
@@ -281,12 +287,15 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                 <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-200">
                   Listening only. {liveRadio.micBlocked}
                 </p>
-                <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded border border-red-500/25 px-3 py-1.5 text-[10px] text-red-300 hover:bg-red-500/10"
+                <Button
+                  variant="outline"
+                  tone="red"
+                  size="xs"
+                  className="w-full"
                   onClick={liveRadio.endCall}
                 >
                   <PhoneOff size={12} /> End call
-                </button>
+                </Button>
               </div>
             ) : liveRadio.callState === "connected" ? (
               <div className="space-y-2">
@@ -301,12 +310,15 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
                   <Mic size={20} />
                   {talkLabel(liveRadio, secondsLeft)}
                 </TalkButton>
-                <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded border border-red-500/25 px-3 py-1.5 text-[10px] text-red-300 hover:bg-red-500/10"
+                <Button
+                  variant="outline"
+                  tone="red"
+                  size="xs"
+                  className="w-full"
                   onClick={liveRadio.endCall}
                 >
                   <PhoneOff size={12} /> End call
-                </button>
+                </Button>
               </div>
             ) : (
               <button className="w-full rounded-md border border-white/10 px-3 py-2 text-[11px] text-neutral-500" disabled>
@@ -318,7 +330,7 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
 
         {sent.length ? (
           <section>
-            <h3 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-neutral-500">Sent this session</h3>
+            <SectionLabel as="h3" className="mb-2">Sent this session</SectionLabel>
             <div className="space-y-2">
               {sent.map((item) => (
                 <article className="ml-8 rounded-lg border border-green-500/20 bg-green-500/[0.07] px-3 py-2" key={item.id}>
@@ -345,13 +357,14 @@ export function RadioConsole({ device, location, onShowOnMap, tracking = false, 
           <span className={`text-[9px] ${draftBytes > 200 ? "text-red-400" : "text-neutral-600"}`}>
             {draftBytes}/200 bytes
           </span>
-          <button
+          <Button
+            tone="green"
+            size="sm"
             type="submit"
             disabled={!draft.trim() || draftBytes > 200 || messageMutation.isPending}
-            className="inline-flex items-center gap-2 rounded bg-ops-green px-3 py-1.5 text-[11px] font-bold text-black disabled:opacity-40"
           >
             <Send size={12} /> {messageMutation.isPending ? "Sending…" : "Send"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

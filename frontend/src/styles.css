@@ -36,6 +36,12 @@ textarea {
   font: inherit;
 }
 
+/* One colour for every checkbox and radio button. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--red);
+}
+
 /* iPhones zoom into any text field whose text is under 16px, and stay zoomed
    after typing. Every field here is smaller than that, so on touch screens
    they all use 16px; mouse-driven consoles keep the compact sizes. */
@@ -431,6 +437,12 @@ textarea {
 
 .field-input option {
   background: #111;
+}
+
+/* Edge adds its own reveal eye; PasswordInput has one already. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }
 
 /* Radio movement. The arrow sits outside the pin and turns with the direction

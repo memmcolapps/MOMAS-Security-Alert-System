@@ -3,6 +3,7 @@ import { CheckCircle2, ExternalLink, Newspaper, RefreshCw, XCircle } from "lucid
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { approveReviewEvent, dismissReviewEvent, getReviewQueue } from "../lib/api";
 import { safeUrl } from "../lib/domain";
+import { Button } from "./ui";
 
 // Reasons a reviewer gives most often, so approving rarely needs typing. The
 // first fits an event several outlets carried and is chosen for those.
@@ -249,12 +250,13 @@ export function ReviewByEvent({ notify }) {
                     >
                       <CheckCircle2 size={13} /> Approve{event.reports.length > 1 ? ` all ${event.reports.length}` : ""}
                     </button>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => dismiss.mutate(event)}
-                      className="inline-flex items-center gap-1.5 rounded border border-white/10 px-3 py-1.5 text-[11px] font-bold text-neutral-300 hover:border-red-400/50 hover:text-red-300 disabled:opacity-40"
                     >
                       <XCircle size={13} /> Dismiss
-                    </button>
+                    </Button>
                     <span className={`text-[10px] ${event.score < 70 && !noteFor(event) ? "text-orange-300/80" : "text-neutral-600"}`}>
                       {event.score < 70 && !noteFor(event)
                         ? "Pick a reason above to approve, or leave it to wait for another outlet."

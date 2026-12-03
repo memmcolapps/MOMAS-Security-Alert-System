@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button, SectionLabel } from "../ui";
 
 // The sign-in rules, as an organization or the platform sets them. For an
 // organization, `ceiling` is the platform's rules: each field says when the
@@ -66,7 +67,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
     >
       <fieldset disabled={!canEdit} className="grid gap-4 md:grid-cols-2">
         <label className="flex flex-col gap-1 md:col-span-2">
-          <span className="text-[10px] uppercase tracking-wide text-neutral-500">Who may sign in on a phone</span>
+          <SectionLabel>Who may sign in on a phone</SectionLabel>
           <select className="field-input" value={form.phone_sign_in} onChange={(event) => set({ phone_sign_in: event.target.value })}>
             {PHONE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -78,7 +79,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
         </label>
         {NUMBER_FIELDS.map((field) => (
           <label key={field.key} className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-wide text-neutral-500">{field.label}</span>
+            <SectionLabel>{field.label}</SectionLabel>
             <input
               className="field-input"
               inputMode="numeric"
@@ -108,9 +109,9 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
       </fieldset>
       {canEdit ? (
         <div className="flex items-center gap-3">
-          <button className="rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black transition hover:opacity-85 active:scale-[0.98] disabled:opacity-50" disabled={saving}>
+          <Button type="submit" disabled={saving}>
             {saving ? "Saving…" : "Save rules"}
-          </button>
+          </Button>
           {saved ? <span className="text-[11px] text-emerald-300">Saved.</span> : null}
           {error ? <span className="text-[11px] text-ops-red">{error}</span> : null}
         </div>
@@ -124,7 +125,7 @@ export function SecurityRulesForm({ policy, ceiling = null, canEdit, onSave, sav
 function Toggle({ checked, onChange, label, hint, forced }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-md border border-white/10 bg-white/[0.02] p-3">
-      <input type="checkbox" className="mt-0.5 accent-ops-red" checked={checked || Boolean(forced)} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" className="mt-0.5" checked={checked || Boolean(forced)} onChange={(event) => onChange(event.target.checked)} />
       <span>
         <span className="block text-[12px] font-bold text-neutral-100">{label}</span>
         <span className="block text-[11px] text-neutral-500">{forced ? "Turned on by the platform for everyone." : hint}</span>

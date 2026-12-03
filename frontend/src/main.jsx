@@ -18,6 +18,7 @@ import { ConnectionBanner } from "./components/ConnectionBanner";
 import { FollowBar } from "./components/FollowBar";
 import { LiveRadioBar } from "./components/LiveRadioBar";
 import { SosAlarmBanner, SosAlarmProvider } from "./components/SosAlarm";
+import { ConfirmProvider } from "./components/ui";
 import { FollowProvider } from "./lib/follow-session";
 import { LiveRadioProvider } from "./lib/live-radio-session";
 import { CallsProvider } from "./lib/console-calls";
@@ -373,7 +374,9 @@ restoreQueryCache(queryClient, keepsOfflineCopy ? currentSession() : { token: nu
   if (keepsOfflineCopy) persistQueryCache(queryClient, currentSession);
   createRoot(document.getElementById("root")).render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   );
   registerServiceWorker();

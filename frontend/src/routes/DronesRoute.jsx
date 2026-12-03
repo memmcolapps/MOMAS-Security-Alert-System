@@ -14,6 +14,7 @@ import {
   saveDrone,
 } from "../lib/api";
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
+import { Button, Field, Muted, useConfirm } from "../components/ui";
 
 const emptyForm = {
   sysid: "",
@@ -37,6 +38,7 @@ function formatDate(value) {
 }
 
 export function DronesRoute() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -225,9 +227,9 @@ export function DronesRoute() {
           </p>
         </div>
         {canManageDrones ? (
-          <button className="inline-flex items-center gap-2 rounded-md bg-sky-400 px-4 py-2 text-xs font-bold text-black hover:opacity-85" onClick={() => openAdd()}>
+          <Button tone="sky" onClick={() => openAdd()}>
             <Plus size={14} /> Add drone
-          </button>
+          </Button>
         ) : null}
       </header>
 
@@ -334,9 +336,9 @@ export function DronesRoute() {
             <button type="button" className="rounded bg-white/10 px-4 py-2 text-xs text-neutral-400 hover:text-neutral-100" onClick={closeForm}>
               Cancel
             </button>
-            <button type="submit" disabled={saveMutation.isPending} className="inline-flex items-center gap-2 rounded bg-sky-400 px-4 py-2 text-xs font-bold text-black disabled:opacity-50">
+            <Button tone="sky" type="submit" disabled={saveMutation.isPending}>
               <Save size={14} /> {saveMutation.isPending ? "Saving..." : "Save drone"}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
@@ -412,13 +414,13 @@ export function DronesRoute() {
                       <td data-card="actions" className="px-4 py-3">
                         <div className="flex gap-2">
                           {canManageDrones ? (
-                            <button className="rounded border border-white/10 px-2 py-1 text-[10px] text-neutral-500 hover:border-sky-400 hover:text-sky-400" onClick={() => openEdit(drone)}>
+                            <Button variant="outline" size="xs" onClick={() => openEdit(drone)}>
                               Edit
-                            </button>
+                            </Button>
                           ) : null}
                           {isPlatformAdmin ? (
-                            <button className="inline-flex items-center gap-1 rounded border border-red-500/20 px-2 py-1 text-[10px] text-red-400/70 hover:border-ops-red hover:text-ops-red" onClick={() => {
-                              if (window.confirm(`Remove drone sysid ${drone.sysid}?`)) deleteMutation.mutate(drone.sysid);
+                            <button className="inline-flex items-center gap-1 rounded border border-red-500/20 px-2 py-1 text-[10px] text-red-400/70 hover:border-ops-red hover:text-ops-red" onClick={async () => {
+                              if (await confirm({ title: `Remove drone sysid ${drone.sysid}?`, confirmLabel: "Remove" })) deleteMutation.mutate(drone.sysid);
                             }}>
                               <Trash2 size={11} /> Remove
                             </button>
@@ -446,17 +448,4 @@ export function DronesRoute() {
   );
 }
 
-function Field({ label, required, wide, children }) {
-  return (
-    <label className={`flex flex-col gap-1 ${wide ? "md:col-span-2 lg:col-span-3" : ""}`}>
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">
-        {label} {required ? <span className="text-sky-400">*</span> : null}
-      </span>
-      {children}
-    </label>
-  );
-}
 
-function Muted() {
-  return <span className="text-neutral-700">-</span>;
-}

@@ -131,7 +131,7 @@ export function ReplayTimeline({
             ))}
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-neutral-300" title="While playing, jump over stretches when nobody is moving">
-            <input type="checkbox" checked={skipQuiet} onChange={(event) => onSkipQuiet(event.target.checked)} className="accent-ops-red" />
+            <input type="checkbox" checked={skipQuiet} onChange={(event) => onSkipQuiet(event.target.checked)} />
             Skip quiet times
           </label>
           <label className="inline-flex items-center gap-1.5 text-[10px] text-neutral-400">

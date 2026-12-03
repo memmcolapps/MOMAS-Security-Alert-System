@@ -11,6 +11,7 @@ import {
   getSystemHealth,
   saveOsintSource,
 } from "../lib/api";
+import { Button, Card, Empty, Field, SectionLabel } from "../components/ui";
 
 function formatDate(value) {
   if (!value) return "-";
@@ -123,12 +124,13 @@ export function OsintRoute() {
             <span className={`h-1.5 w-1.5 rounded-full ${pipelineHealthy ? "animate-pulse bg-ops-green" : "bg-orange-400"}`} />
             {healthQuery.isLoading ? "Checking" : pipelineHealthy ? "Healthy" : "Degraded"}
           </span>
-          <button
-            className="inline-flex items-center gap-2 rounded border border-ops-line px-3 py-1.5 text-[11px] font-bold text-neutral-300 hover:bg-white/5"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={refresh}
           >
             <RefreshCw size={13} /> Refresh
-          </button>
+          </Button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-bold">
@@ -208,14 +210,6 @@ function SubnavButton({ active, label, onClick }) {
   );
 }
 
-function Field({ label, children }) {
-  return (
-    <label className="block text-[11px] font-bold text-neutral-400">
-      {label}
-      {children}
-    </label>
-  );
-}
 
 const EMPTY_SOURCE = { name: "", source_type: "rss", locator: "", keywords: "", reliability_score: "50", cadence_minutes: "30", enabled: true, notes: "" };
 
@@ -268,29 +262,29 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
           <p className="mb-3 text-[10px] text-neutral-500">Editing <span className="font-bold text-neutral-300">{form.name || "source"}</span> · type &amp; locator are locked while editing.</p>
         ) : <p className="mb-3 text-[10px] text-neutral-500">Register a feed to collect and score.</p>}
         <div className="grid gap-3">
-          <Field label="Name"><input className="mt-1 w-full rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none" value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-          <Field label="Type"><input className="mt-1 w-full rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none disabled:opacity-50" value={form.source_type} disabled={Boolean(editingId)} onChange={(e) => set({ source_type: e.target.value })} /></Field>
-          <Field label="Locator / URL / channel"><input className="mt-1 w-full rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none disabled:opacity-50" value={form.locator} disabled={Boolean(editingId)} onChange={(e) => set({ locator: e.target.value })} /></Field>
-          <Field label="Keywords"><textarea className="mt-1 h-16 w-full resize-none rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none" value={form.keywords} onChange={(e) => set({ keywords: e.target.value })} /></Field>
+          <Field label="Name"><input className="field-input" value={form.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Type"><input className="field-input" value={form.source_type} disabled={Boolean(editingId)} onChange={(e) => set({ source_type: e.target.value })} /></Field>
+          <Field label="Locator / URL / channel"><input className="field-input" value={form.locator} disabled={Boolean(editingId)} onChange={(e) => set({ locator: e.target.value })} /></Field>
+          <Field label="Keywords"><textarea className="field-input h-16 resize-none" value={form.keywords} onChange={(e) => set({ keywords: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Reliability"><input className="mt-1 w-full rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none" type="number" min="0" max="100" value={form.reliability_score} onChange={(e) => set({ reliability_score: e.target.value })} /></Field>
-            <Field label="Cadence min"><input className="mt-1 w-full rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none" type="number" min="1" value={form.cadence_minutes} onChange={(e) => set({ cadence_minutes: e.target.value })} /></Field>
+            <Field label="Reliability"><input className="field-input" type="number" min="0" max="100" value={form.reliability_score} onChange={(e) => set({ reliability_score: e.target.value })} /></Field>
+            <Field label="Cadence min"><input className="field-input" type="number" min="1" value={form.cadence_minutes} onChange={(e) => set({ cadence_minutes: e.target.value })} /></Field>
           </div>
-          <Field label="Notes"><textarea className="mt-1 h-16 w-full resize-none rounded border border-ops-line bg-black/60 p-2 text-xs font-normal outline-none" value={form.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+          <Field label="Notes"><textarea className="field-input h-16 resize-none" value={form.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> Enabled</label>
           <div className="flex gap-2">
             <button disabled={pending || !form.name.trim() || !form.locator.trim()} className="inline-flex flex-1 items-center justify-center gap-2 rounded border border-ops-red bg-red-500/10 px-3 py-2 text-xs font-bold text-ops-red disabled:opacity-50" onClick={submit}>
               <Plus size={13} /> {editingId ? "Update source" : "Save source"}
             </button>
             {editingId ? (
-              <button disabled={pending} className="rounded border border-white/10 px-3 py-2 text-xs font-bold text-neutral-400 hover:text-neutral-100 disabled:opacity-50" onClick={cancelEdit}>Cancel</button>
+              <Button variant="outline" disabled={pending} onClick={cancelEdit}>Cancel</Button>
             ) : null}
           </div>
         </div>
       </aside>
 
       <div className="grid min-w-0 content-start gap-5">
-        <Panel title="Managed sources" loading={loading}>
+        <Card inset title="Managed sources" action={loading ? <RefreshCw size={13} className="animate-spin text-neutral-500" /> : null}>
           {sources.length ? sources.map((source) => (
             <ManagedSourceRow
               key={source.id}
@@ -303,13 +297,13 @@ function SourcesPanel({ sources, discovered, onSubmit, onDelete, loading, pendin
               }}
               pending={pending}
             />
-          )) : <Empty text="No managed sources yet." />}
-        </Panel>
-        <Panel title="Discovered from collected items">
+          )) : <Empty className="rounded-lg border border-dashed border-white/10">No managed sources yet.</Empty>}
+        </Card>
+        <Card inset title="Discovered from collected items">
           {discovered.length ? discovered.map((source) => (
             <Row key={`${source.source_type}-${source.locator}`} title={source.name} meta={`${source.source_type} · ${source.item_count} item(s) · ${formatDate(source.last_seen)}`} badge="observed" />
-          )) : <Empty text="No discovered sources yet." />}
-        </Panel>
+          )) : <Empty className="rounded-lg border border-dashed border-white/10">No discovered sources yet.</Empty>}
+        </Card>
       </div>
     </section>
   );
@@ -329,7 +323,7 @@ function ManagedSourceRow({ source, editing, onEdit, onDelete, pending }) {
         <div className="mt-1 break-words text-[11px] text-neutral-500">{source.source_type} · reliability {source.reliability_score}% · every {source.cadence_minutes} min</div>
       </div>
       <span className={`shrink-0 rounded border px-2 py-0.5 text-[9px] uppercase ${source.enabled ? "border-ops-green/30 text-ops-green" : "border-white/10 text-neutral-500"}`}>{source.enabled ? "enabled" : "disabled"}</span>
-      <button className="shrink-0 rounded border border-white/10 px-2 py-1 text-[10px] text-neutral-400 hover:text-neutral-100" onClick={onEdit}>Edit</button>
+      <Button variant="outline" size="xs" className="shrink-0" onClick={onEdit}>Edit</Button>
       {confirming ? (
         <button disabled={pending} className="shrink-0 rounded border border-ops-red/50 bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-300 disabled:opacity-40" onClick={onDelete}>Confirm</button>
       ) : (
@@ -343,7 +337,7 @@ function AnalyticsPanel({ sources, trends, loading }) {
   const top = sources[0];
   return (
     <section className="p-5">
-      <Panel title="Source reliability analytics" loading={loading}>
+      <Card inset title="Source reliability analytics" action={loading ? <RefreshCw size={13} className="animate-spin text-neutral-500" /> : null}>
         <div className="mb-4 grid gap-3 md:grid-cols-4">
           <MetricBox label="Sources" value={sources.length} />
           <MetricBox label="Best source" value={top?.source || "-"} small />
@@ -388,8 +382,8 @@ function AnalyticsPanel({ sources, trends, loading }) {
               </tbody>
             </table>
           </div>
-        ) : <Empty text="No source analytics yet." />}
-      </Panel>
+        ) : <Empty className="rounded-lg border border-dashed border-white/10">No source analytics yet.</Empty>}
+      </Card>
     </section>
   );
 }
@@ -398,22 +392,11 @@ function MetricBox({ label, value, small }) {
   return (
     <div className="rounded border border-white/10 bg-black/25 p-3">
       <div className={`${small ? "text-sm" : "text-xl"} font-black text-ops-red`}>{value}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-wide text-neutral-500">{label}</div>
+      <SectionLabel as="div" className="mt-1">{label}</SectionLabel>
     </div>
   );
 }
 
-function Panel({ title, children, loading }) {
-  return (
-    <section className="rounded border border-white/10 bg-black/20 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-neutral-100">{title}</h2>
-        {loading ? <RefreshCw size={13} className="animate-spin text-neutral-500" /> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function Row({ title, meta, badge }) {
   return (
@@ -427,6 +410,3 @@ function Row({ title, meta, badge }) {
   );
 }
 
-function Empty({ text }) {
-  return <div className="flex h-32 items-center justify-center rounded border border-dashed border-white/10 text-xs text-neutral-600">{text}</div>;
-}

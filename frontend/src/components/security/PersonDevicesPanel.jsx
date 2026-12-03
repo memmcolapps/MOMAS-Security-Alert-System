@@ -6,7 +6,7 @@ import {
   setPersonPhone,
   signPersonOutEverywhere,
 } from "../../lib/api";
-import { PanelSection, SidePanel } from "../org/shared";
+import { PanelSection, SidePanel, useConfirm } from "../ui";
 import { DeviceRows, SessionRows, SmallButton } from "./DeviceLists";
 
 // One person's sign-ins and devices, as an admin sees them: sign a device out,
@@ -14,6 +14,7 @@ import { DeviceRows, SessionRows, SmallButton } from "./DeviceLists";
 // and allow or stop phone sign-in. `scope` is { orgId } or { staff: true }.
 
 export function PersonDevicesPanel({ scope, person, phoneMode, onClose, onChanged }) {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const key = ["person-security", scope.staff ? "staff" : scope.orgId ?? "mine", person.id];
   const query = useQuery({ queryKey: key, queryFn: () => getPersonSecurity(scope, person.id), refetchInterval: 20_000 });
@@ -96,8 +97,8 @@ export function PersonDevicesPanel({ scope, person, phoneMode, onClose, onChange
                 {!scope.staff && device.status !== "blocked" && device.is_phone ? (
                   <SmallButton
                     danger
-                    onClick={() => {
-                      if (window.confirm(`Report "${device.label}" lost? It is signed out, blocked, and an amber alarm is raised.`)) {
+                    onClick={async () => {
+                      if (await confirm({ title: `Report "${device.label}" lost?`, message: "It is signed out, blocked, and an amber alarm is raised.", confirmLabel: "Report lost" })) {
                         decide.mutate({ deviceId: device.id, decision: "lost" });
                       }
                     }}
@@ -115,7 +116,7 @@ export function PersonDevicesPanel({ scope, person, phoneMode, onClose, onChange
         <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
-            className="mt-0.5 accent-ops-red"
+            className="mt-0.5"
             checked={data.phone_allowed}
             disabled={query.isLoading || phone.isPending}
             onChange={(event) => phone.mutate(event.target.checked)}

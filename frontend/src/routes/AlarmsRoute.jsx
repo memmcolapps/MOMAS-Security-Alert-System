@@ -36,6 +36,7 @@ import {
 } from "../lib/api";
 import { geofenceDistance, geofenceTitle, isGeofenceAlarm, isPersonAlarm, LEVEL_STYLES, levelOf, personAlarmAdvice } from "../lib/alarm-levels";
 import { isPlatformStaff } from "../lib/platform-roles";
+import { Button } from "../components/ui";
 
 const FILTERS = [
   ["open", "Open"],
@@ -765,13 +766,16 @@ export function AlarmsRoute() {
                 <p className="mt-1 opacity-70">{sync.message}</p>
                 {sync.consequence ? <p className="mt-1 opacity-70">{sync.consequence}</p> : null}
                 {sync.state === "failed" ? (
-                  <button
-                    className="mt-2 inline-flex items-center gap-1.5 rounded border border-amber-400/40 px-2.5 py-1.5 text-[10px] font-bold text-amber-200 hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  <Button
+                    variant="outline"
+                    tone="amber"
+                    size="xs"
+                    className="mt-2"
                     disabled={actionsBlocked}
                     onClick={retrySync}
                   >
                     <RotateCcw size={11} /> Retry radio update
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             ) : null}
@@ -921,14 +925,15 @@ export function AlarmsRoute() {
                   onChange={(event) => setResponseNote(event.target.value)}
                   placeholder="Unit, patrol, or contact being sent"
                 />
-                <button
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md bg-amber-400 px-4 py-2.5 text-xs font-bold text-black disabled:cursor-not-allowed disabled:opacity-40"
+                <Button
+                  tone="amber"
+                  className="mt-3 w-full"
                   disabled={actionsBlocked}
                   onClick={startResponse}
                 >
                   {startMutation.isPending ? <RefreshCw size={14} className="animate-spin" /> : <UserRoundCheck size={14} />}
                   Start response
-                </button>
+                </Button>
               </section>
             ) : null}
 
@@ -937,14 +942,16 @@ export function AlarmsRoute() {
                 then wanted navigation, needs this just as much. Opening the
                 response is the part that stays conditional. */}
             {position && Number(selected.status) < 2 ? (
-              <button
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-ops-red/50 px-4 py-2.5 text-xs font-bold text-ops-red hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+              <Button
+                variant="outline"
+                tone="red"
+                className="mt-3 w-full"
                 disabled={followDisabled}
                 onClick={followAlarm}
               >
                 <Navigation size={14} />
                 {Number(selected.status) === 0 ? "Follow — I am responding" : "Follow this alarm"}
-              </button>
+              </Button>
             ) : null}
 
             {Number(selected.status) === 1 ? (
@@ -987,17 +994,20 @@ export function AlarmsRoute() {
                       placeholder="Closed in error, situation continued, new information…"
                     />
                     <div className="mt-2 flex gap-2">
-                      <button
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-amber-400/40 px-3 py-2 text-[11px] font-bold text-amber-200 hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                      <Button
+                        variant="outline"
+                        tone="amber"
+                        size="sm"
+                        className="flex-1"
                         disabled={actionsBlocked}
                         type="submit"
                       >
                         {reopenMutation.isPending ? <RefreshCw size={12} className="animate-spin" /> : <Undo2 size={12} />}
                         Reopen alarm
-                      </button>
-                      <button className="rounded-md border border-white/10 px-3 py-2 text-[11px] text-neutral-400 hover:text-neutral-100" onClick={() => setReopening(false)} type="button">
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setReopening(false)}>
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 ) : (

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { useTyping } from "../lib/use-typing";
+import { Button } from "./ui";
 
 function shortDate(value) {
   if (!value) return "";
@@ -120,14 +121,14 @@ export function IncidentPeriod({
                   <span className="text-neutral-600">→</span>
                   <input className="h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 text-neutral-200" type="date" value={to} onChange={(event) => onRange([from, event.target.value])} aria-label="To" />
                 </div>
-                <button
-                  type="button"
+                <Button
+                  size="lg"
+                  className="mt-4 w-full"
                   onClick={pick(liveMode ? onStopLive : onStartLive)}
                   disabled={!liveMode && !tourCount}
-                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-ops-red text-[14px] font-bold text-black active:brightness-90 disabled:opacity-40"
                 >
                   <Tv size={16} /> {liveMode ? "Exit Live Mode" : tourCount ? `Live Mode: tour ${tourCount} pins` : "Live Mode: no pins to tour"}
-                </button>
+                </Button>
               </div>
             </div>,
             document.body,

@@ -11,8 +11,10 @@ import { ZoneMap } from "../components/geofences/ZoneMap";
 import { DEFAULT_RADIUS, MARGINS, MAX_RADIUS_M, PlaceSearch, SIZES, WherePicker } from "../components/geofences/WherePicker";
 import { RuleCard } from "../components/geofences/RuleCard";
 import { ZoneCard, zoneSummary } from "../components/geofences/ZoneCard";
+import { Button, useConfirm } from "../components/ui";
 
 export function GeofencesRoute() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [zone, setZone] = useState(EMPTY_ZONE);
@@ -531,13 +533,14 @@ export function GeofencesRoute() {
                           </p>
                           {drawMode === "tap" && zone.points.length ? (
                             <div className="mt-2 flex gap-2">
-                              <button
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 px-3 py-2 text-[10px] font-bold text-neutral-300 hover:bg-white/5"
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                className="flex-1"
                                 onClick={() => updateZone({ points: zone.points.slice(0, -1) })}
-                                type="button"
                               >
                                 <Undo2 size={12} /> Undo last corner
-                              </button>
+                              </Button>
                               {zone.points.length >= 3 ? (
                                 <button
                                   className="flex-1 rounded-md bg-red-400 px-3 py-2 text-[10px] font-bold text-black hover:opacity-90"
@@ -592,26 +595,28 @@ export function GeofencesRoute() {
                                 Border of <span className="font-bold text-neutral-100">{area.label}</span>
                                 {area.margin ? <span className="text-neutral-500"> + {formatDistance(area.margin)}</span> : null}
                               </span>
-                              <button
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                square
                                 aria-label="Smaller"
-                                className="rounded-md border border-white/10 p-1.5 text-neutral-300 hover:bg-white/5 disabled:opacity-30"
                                 disabled={!area.margin}
                                 onClick={() => stepMargin(-1)}
                                 title="Smaller"
-                                type="button"
                               >
                                 <Minus size={12} />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                square
                                 aria-label="Bigger"
-                                className="rounded-md border border-white/10 p-1.5 text-neutral-300 hover:bg-white/5 disabled:opacity-30"
                                 disabled={area.margin === MARGINS[MARGINS.length - 1]}
                                 onClick={() => stepMargin(1)}
                                 title="Bigger"
-                                type="button"
                               >
                                 <Plus size={12} />
-                              </button>
+                              </Button>
                             </div>
                           ) : null}
                           <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
@@ -741,10 +746,11 @@ export function GeofencesRoute() {
                     canManage={canManage}
                     index={index}
                     key={item.id}
-                    onDelete={() =>
-                      window.confirm(`Delete ${item.name}? Its alarms stop.`) &&
-                      deleteMutation.mutate(item.id)
-                    }
+                    onDelete={async () => {
+                      if (await confirm({ title: `Delete ${item.name}?`, message: "Its alarms stop.", confirmLabel: "Delete zone" })) {
+                        deleteMutation.mutate(item.id);
+                      }
+                    }}
                     onEdit={() => startEdit(item)}
                     onFocus={() => focusZone(item)}
                     zone={item}

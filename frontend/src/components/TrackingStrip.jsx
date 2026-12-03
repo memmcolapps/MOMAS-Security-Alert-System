@@ -1,6 +1,7 @@
 import { Crosshair, History, LocateFixed, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MOTION, compassFor, formatAge } from "../lib/radio-motion";
+import { Button } from "./ui";
 
 /**
  * What the operator needs about the one radio being tracked, at a glance:
@@ -57,21 +58,24 @@ export function TrackingStrip({ device, location, motion, paused, trailMinutes, 
       </span>
       <div className="ml-auto flex items-center gap-1">
         {onReplay ? (
-          <button
+          <Button
+            variant="outline"
+            size="xs"
             onClick={onReplay}
             title="Replay where this radio has been"
-            className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-0.5 text-[10px] font-bold text-neutral-300 hover:border-violet-400 hover:text-violet-300"
           >
             <History size={12} /> Replay
-          </button>
+          </Button>
         ) : null}
         {paused ? (
-          <button
+          <Button
+            variant="outline"
+            tone="green"
+            size="xs"
             onClick={onRecentre}
-            className="inline-flex items-center gap-1 rounded border border-ops-green/50 px-2 py-0.5 text-[10px] font-bold text-ops-green hover:bg-ops-green/10"
           >
             <LocateFixed size={12} /> Re-centre
-          </button>
+          </Button>
         ) : null}
         <button
           onClick={onStop}

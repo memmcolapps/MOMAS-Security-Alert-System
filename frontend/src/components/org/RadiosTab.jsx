@@ -9,17 +9,8 @@ import {
   setOrgChannelDevice,
 } from "../../lib/api";
 import { RadioConsole } from "../RadioConsole";
-import {
-  Empty,
-  FilterChips,
-  List,
-  PanelSection,
-  SidePanel,
-  SkeletonRows,
-  plural,
-  relativeAge,
-  unitOptionLabel,
-} from "./shared";
+import { plural, relativeAge, unitOptionLabel } from "./shared";
+import { Empty, FilterChips, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
 
 const LOW_BATTERY = 20;
 
@@ -260,6 +251,7 @@ export function RadioPanel({ ctx, device, channels, units, onClose }) {
 // Platform only: which organization holds this handset. Moving it takes it off
 // every channel of the old organization; the new one arranges it from there.
 function OwnerSection({ ctx, device, onMoved }) {
+  const confirm = useConfirm();
   const [target, setTarget] = useState(String(device.organization_id ?? ""));
   const orgsQuery = useQuery({ queryKey: ["organizations"], queryFn: listOrganizations, staleTime: 60_000 });
   const organizations = (orgsQuery.data?.organizations || [])
@@ -289,8 +281,8 @@ function OwnerSection({ ctx, device, onMoved }) {
             type="button"
             className="inline-flex items-center gap-1 rounded-md bg-ops-green px-3 text-[11px] font-bold text-black hover:opacity-85 disabled:opacity-50"
             disabled={moveMutation.isPending}
-            onClick={() => {
-              if (window.confirm(`Move ${device.name || device.device_id} to ${targetName || "the pool"}? It leaves all of its current channels.`)) {
+            onClick={async () => {
+              if (await confirm({ title: `Move ${device.name || device.device_id} to ${targetName || "the pool"}?`, message: "It leaves all of its current channels.", confirmLabel: "Move radio", danger: false })) {
                 moveMutation.mutate();
               }
             }}

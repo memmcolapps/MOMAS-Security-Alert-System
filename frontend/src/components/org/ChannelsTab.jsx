@@ -9,7 +9,8 @@ import {
   updateOrgChannel,
 } from "../../lib/api";
 import { useLiveRadioSession } from "../../lib/live-radio-session";
-import { Empty, Field, List, PanelSection, SidePanel, SkeletonRows, plural } from "./shared";
+import { plural } from "./shared";
+import { Button, Empty, Field, List, PanelSection, SidePanel, SkeletonRows, useConfirm } from "../ui";
 
 // Channels are the organization's talk groups: the radios on one hear each
 // other. A row opens the channel panel, the one place its radios are picked.
@@ -29,13 +30,12 @@ export function ChannelsTab({ ctx, channels, devices, units, loading }) {
       <List
         title={loading ? "Loading channels…" : plural(channels.filter((channel) => channel.active).length, "channel")}
         action={ctx.canManage && !creating ? (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-md bg-ops-red px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-85"
+          <Button
+            size="sm"
             onClick={() => setCreating(true)}
           >
             <Plus size={12} /> New channel
-          </button>
+          </Button>
         ) : null}
       >
         {loading ? <SkeletonRows count={4} /> : null}
@@ -122,12 +122,13 @@ function NewChannelForm({ ctx, units, onDone }) {
       </div>
       {mutation.error ? <p className="mt-3 text-xs text-ops-red">{mutation.error.message}</p> : null}
       {warning ? <p className="mt-3 text-xs text-amber-300/90">{warning}</p> : null}
-      <button
-        className="mt-4 inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50"
+      <Button
+        className="mt-4"
+        type="submit"
         disabled={mutation.isPending || !form.name.trim()}
       >
         <Plus size={14} /> {mutation.isPending ? "Creating…" : "Create channel"}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -139,30 +140,34 @@ export function ListenButton({ channel }) {
   const current = radio.mode === "monitor" && String(radio.channel?.id) === String(channel.id);
   if (current) {
     return (
-      <button
-        type="button"
-        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-500/25 px-2.5 py-1 text-[11px] text-red-300 hover:bg-red-500/10"
+      <Button
+        variant="outline"
+        tone="red"
+        size="sm"
+        className="shrink-0"
         onClick={radio.stopListening}
       >
         <Square size={10} /> Stop
-      </button>
+      </Button>
     );
   }
   return (
-    <button
-      type="button"
-      className="inline-flex shrink-0 items-center gap-1 rounded-md bg-ops-green px-2.5 py-1 text-[11px] font-bold text-black hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+    <Button
+      tone="green"
+      size="sm"
+      className="shrink-0"
       disabled={radio.mode === "private" || radio.callState === "connecting"}
       title={radio.mode === "private" ? "End the call first" : "Listen, and hold to talk, from the radio bar"}
       onClick={() => radio.listenToChannel({ id: channel.id, name: channel.name })}
     >
       <Headphones size={11} /> Listen
-    </button>
+    </Button>
   );
 }
 
 // One channel: its name, who is on it, and the controls that change those.
 export function ChannelPanel({ ctx, channel, devices, onClose }) {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [name, setName] = useState(channel.name);
   const [search, setSearch] = useState("");
@@ -247,9 +252,9 @@ export function ChannelPanel({ ctx, channel, devices, onClose }) {
           >
             <input className="field-input flex-1" value={name} onChange={(event) => setName(event.target.value)} />
             {name.trim() && name.trim() !== channel.name ? (
-              <button className="rounded-md bg-ops-green px-3 text-[11px] font-bold text-black hover:opacity-85 disabled:opacity-50" disabled={renameMutation.isPending}>
+              <Button tone="green" size="sm" type="submit" disabled={renameMutation.isPending}>
                 {renameMutation.isPending ? "Saving…" : "Save"}
-              </button>
+              </Button>
             ) : null}
           </form>
           {renameMutation.error ? <p className="mt-2 text-[11px] text-ops-red">{renameMutation.error.message}</p> : null}
@@ -306,8 +311,8 @@ export function ChannelPanel({ ctx, channel, devices, onClose }) {
             type="button"
             className="inline-flex items-center gap-1.5 rounded-md border border-red-500/30 px-3 py-1.5 text-[11px] font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
             disabled={removeMutation.isPending}
-            onClick={() => {
-              if (window.confirm(`Remove ${channel.name}?`)) removeMutation.mutate();
+            onClick={async () => {
+              if (await confirm({ title: `Remove ${channel.name}?`, confirmLabel: "Remove channel" })) removeMutation.mutate();
             }}
           >
             <Trash2 size={12} /> {removeMutation.isPending ? "Removing…" : "Remove channel"}

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { addOrgAdminUser, createOrgUnit, deleteOrgUnit, getOrgSecurity, removeOrgAdminUser, updateOrgAdminUser } from "../../lib/api";
 import { PersonDevicesPanel } from "../security/PersonDevicesPanel";
 import { NIGERIAN_STATES, ORG_ROLES, orgRoleLabel } from "../../lib/domain";
-import { Empty, Field, List, SidePanel, SkeletonRows, formatDateTime, plural, unitOptionLabel } from "./shared";
+import { formatDateTime, plural, unitOptionLabel } from "./shared";
+import { Button, Empty, Field, List, SidePanel, SkeletonRows, useConfirm } from "../ui";
+import { PasswordInput } from "../PasswordInput";
 
 function useOrgRefresh(ctx) {
   const queryClient = useQueryClient();
@@ -75,22 +77,21 @@ export function UnitsTab({ ctx, units, loading }) {
             </Field>
           </div>
           {createMutation.error ? <p className="mt-3 text-xs text-ops-red">{createMutation.error.message}</p> : null}
-          <button className="mt-4 inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50" disabled={createMutation.isPending}>
+          <Button className="mt-4" type="submit" disabled={createMutation.isPending}>
             <Plus size={14} /> {createMutation.isPending ? "Creating…" : "Create unit"}
-          </button>
+          </Button>
         </form>
       ) : null}
 
       <List
         title={loading ? "Loading units…" : plural(units.length, "unit")}
         action={ctx.canManage && !creating ? (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-md bg-ops-red px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-85"
+          <Button
+            size="sm"
             onClick={() => setCreating(true)}
           >
             <Plus size={12} /> New unit
-          </button>
+          </Button>
         ) : null}
       >
         {loading ? <SkeletonRows count={3} /> : null}
@@ -102,6 +103,7 @@ export function UnitsTab({ ctx, units, loading }) {
 }
 
 function UnitRow({ ctx, unit, onChanged }) {
+  const confirm = useConfirm();
   const deleteMutation = useMutation({ mutationFn: () => deleteOrgUnit(unit.id, ctx.orgId), onSuccess: onChanged });
   return (
     <article className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -117,8 +119,8 @@ function UnitRow({ ctx, unit, onChanged }) {
         <button
           type="button"
           className="inline-flex items-center gap-1 rounded-md border border-red-500/20 px-2 py-1 text-[10px] text-red-400/80 hover:border-ops-red hover:text-ops-red"
-          onClick={() => {
-            if (window.confirm(`Remove ${unit.name}?`)) deleteMutation.mutate();
+          onClick={async () => {
+            if (await confirm({ title: `Remove ${unit.name}?`, confirmLabel: "Remove" })) deleteMutation.mutate();
           }}
         >
           <Trash2 size={11} /> Remove
@@ -131,6 +133,7 @@ function UnitRow({ ctx, unit, onChanged }) {
 const emptyPerson = { email: "", name: "", password: "", role: "operator", unit_id: "", scope_level: "unit" };
 
 export function PeopleTab({ ctx, users, units, loading }) {
+  const confirm = useConfirm();
   const refresh = useOrgRefresh(ctx);
   const [adding, setAdding] = useState(false);
   const [devicesOf, setDevicesOf] = useState(null);
@@ -193,7 +196,7 @@ export function PeopleTab({ ctx, users, units, loading }) {
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             <Field label="Name"><input autoFocus className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
             <Field label="Email"><input className="field-input" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></Field>
-            <Field label="Temporary password"><input className="field-input" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+            <Field label="Temporary password"><PasswordInput autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
             <Field label="Role">
               <select className="field-input" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
                 {ORG_ROLES.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
@@ -215,22 +218,21 @@ export function PeopleTab({ ctx, users, units, loading }) {
             ) : null}
           </div>
           {addMutation.error ? <p className="mt-3 text-xs text-ops-red">{addMutation.error.message}</p> : null}
-          <button className="mt-4 inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50" disabled={addMutation.isPending}>
+          <Button className="mt-4" type="submit" disabled={addMutation.isPending}>
             <UserPlus size={14} /> {addMutation.isPending ? "Adding…" : "Add person"}
-          </button>
+          </Button>
         </form>
       ) : null}
 
       <List
         title={loading ? "Loading people…" : plural(users.length, "person", "people")}
         action={ctx.canManage && !adding ? (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-md bg-ops-red px-3 py-1.5 text-[11px] font-bold text-black hover:opacity-85"
+          <Button
+            size="sm"
             onClick={() => setAdding(true)}
           >
             <UserPlus size={12} /> Add person
-          </button>
+          </Button>
         ) : null}
       >
         {loading ? <SkeletonRows count={3} /> : null}
@@ -245,13 +247,13 @@ export function PeopleTab({ ctx, users, units, loading }) {
             </div>
             {ctx.canManage ? (
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] text-neutral-300 hover:border-white/25 hover:text-neutral-100"
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={() => setEditing(user)}
                 >
                   <UserCog size={11} /> Change role
-                </button>
+                </Button>
                 {Number(user.pending_devices) ? (
                   <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                     {plural(Number(user.pending_devices), "device")} waiting
@@ -260,21 +262,21 @@ export function PeopleTab({ ctx, users, units, loading }) {
                 {phoneMode === "chosen" && user.phone_allowed === false ? (
                   <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-neutral-400">No phone</span>
                 ) : null}
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[10px] text-neutral-300 hover:border-white/25 hover:text-neutral-100"
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={() => setDevicesOf(user)}
                 >
                   <Smartphone size={11} /> Devices{Number(user.open_sessions) ? ` · ${user.open_sessions}` : ""}
-                </button>
+                </Button>
               </div>
             ) : null}
             {ctx.canManage ? (
               <button
                 type="button"
                 className="inline-flex items-center gap-1 rounded-md border border-red-500/20 px-2 py-1 text-[10px] text-red-400/80 hover:border-ops-red hover:text-ops-red"
-                onClick={() => {
-                  if (window.confirm(`Remove ${user.email}?`)) removeMutation.mutate(user.id);
+                onClick={async () => {
+                  if (await confirm({ title: `Remove ${user.email}?`, confirmLabel: "Remove" })) removeMutation.mutate(user.id);
                 }}
               >
                 <Trash2 size={11} /> Remove
@@ -352,12 +354,12 @@ function ChangeRolePanel({ person, units, saving, onClose, onSave }) {
           </Field>
         ) : null}
         <p className="text-[11px] text-neutral-500">Their password and signed-in devices stay the same.</p>
-        <button
-          className="inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50"
+        <Button
+          type="submit"
           disabled={saving || unchanged}
         >
           Save
-        </button>
+        </Button>
       </form>
     </SidePanel>
   );

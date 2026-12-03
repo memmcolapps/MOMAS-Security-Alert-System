@@ -4,6 +4,8 @@ import { LogIn, Shield } from "lucide-react";
 import { useState } from "react";
 import { login, setActiveOrganizationId, setAuthToken } from "../lib/api";
 import { isPlatformStaff } from "../lib/platform-roles";
+import { PasswordInput } from "../components/PasswordInput";
+import { Button, SectionLabel } from "../components/ui";
 
 export function LoginRoute() {
   const navigate = useNavigate();
@@ -41,17 +43,17 @@ export function LoginRoute() {
           </div>
         </div>
         <label className="mb-3 flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-neutral-500">Email</span>
+          <SectionLabel>Email</SectionLabel>
           <input className="field-input" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
         </label>
         <label className="mb-4 flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-neutral-500">Password</span>
-          <input className="field-input" type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+          <SectionLabel>Password</SectionLabel>
+          <PasswordInput autoComplete="current-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
         </label>
         {loginMutation.error ? <p className="mb-3 text-xs text-ops-red">{loginMutation.error.message}</p> : null}
-        <button className="inline-flex w-full items-center justify-center gap-2 rounded bg-ops-red px-4 py-2 text-xs font-bold text-black disabled:opacity-50" disabled={loginMutation.isPending}>
+        <Button className="w-full" type="submit" disabled={loginMutation.isPending}>
           <LogIn size={14} /> {loginMutation.isPending ? "Signing in..." : "Sign in"}
-        </button>
+        </Button>
       </form>
     </main>
   );

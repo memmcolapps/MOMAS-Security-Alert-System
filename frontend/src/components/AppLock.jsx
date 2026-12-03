@@ -3,6 +3,8 @@ import { Delete, KeyRound, Lock, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getMe, onSessionEvent, setAppPin, signOut, unlockApp } from "../lib/api";
 import { noteInputNow } from "../lib/device";
+import { PasswordInput } from "./PasswordInput";
+import { SectionLabel } from "./ui";
 
 // On a phone under its organization's rules, the console locks after a few
 // minutes unused and asks for the app PIN, and asks for a PIN to be set if
@@ -114,12 +116,13 @@ function LockScreen() {
           submit(pin);
         }}
       >
-        <input
+        <PasswordInput
           autoFocus
-          className="field-input mb-3 w-full text-center text-lg tracking-[0.5em]"
+          wrapperClassName="mb-3"
+          className="field-input w-full text-center text-lg tracking-[0.5em]"
+          centered
           inputMode="numeric"
           autoComplete="off"
-          type="password"
           value={pin}
           aria-label="App PIN"
           onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
@@ -186,10 +189,8 @@ function PinSetup() {
 
   const field = (key, label, numeric) => (
     <label className="mb-3 flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-wide text-neutral-500">{label}</span>
-      <input
-        className="field-input"
-        type="password"
+      <SectionLabel>{label}</SectionLabel>
+      <PasswordInput
         inputMode={numeric ? "numeric" : undefined}
         autoComplete={numeric ? "off" : "current-password"}
         value={form[key]}

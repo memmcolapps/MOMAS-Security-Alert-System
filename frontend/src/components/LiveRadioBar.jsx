@@ -7,6 +7,7 @@ import { useLiveRadioSession } from "../lib/live-radio-session";
 import { useFollow } from "../lib/follow-session";
 import { useIsNarrow } from "../lib/use-is-narrow";
 import { TalkButton, isOnAir, talkLabel, useTalkSecondsLeft } from "./TalkButton";
+import { Button } from "./ui";
 
 function useRadioChannels() {
   const channelsQuery = useQuery({
@@ -242,12 +243,14 @@ export function LiveRadioBar() {
             {radio.callDevice.group ? <UsersRound size={11} /> : <Phone size={11} />}
             {radio.callDevice.group ? "Group call with " : "Call with "}
             {radio.callDevice.name || radio.callDevice.device_id}
-            <button
-              className="inline-flex items-center gap-1 rounded border border-red-500/25 px-2 py-0.5 text-red-300 hover:bg-red-500/10"
+            <Button
+              variant="outline"
+              tone="red"
+              size="xs"
               onClick={radio.endCall}
             >
               End
-            </button>
+            </Button>
           </span>
         ) : null}
 
@@ -270,20 +273,22 @@ export function LiveRadioBar() {
         ) : null}
 
         {listening ? (
-          <button
-            className="inline-flex items-center gap-1 rounded border border-red-500/25 px-2 py-0.5 text-red-300 hover:bg-red-500/10"
+          <Button
+            variant="outline"
+            tone="red"
+            size="xs"
             onClick={radio.stopListening}
           >
             <Square size={10} /> Stop
-          </button>
+          </Button>
         ) : null}
 
         {sosPrompt ? (
           <span className="ml-auto flex items-center gap-2 rounded border border-red-500/40 bg-red-500/15 px-2 py-0.5 text-red-200">
             SOS in {sosPrompt.channel.name}{sosPrompt.deviceName ? ` · ${sosPrompt.deviceName}` : ""}
-            <button className="rounded bg-ops-red px-2 py-0.5 font-bold text-black hover:opacity-85" onClick={switchToSos}>
+            <Button size="xs" onClick={switchToSos}>
               Switch channel
-            </button>
+            </Button>
             <button className="text-red-300/70 hover:text-red-200" onClick={() => setSosPrompt(null)} aria-label="Dismiss">
               <X size={11} />
             </button>
@@ -411,13 +416,14 @@ function GroupCallPicker({ onClose, onCall }) {
         <span className="text-[10px] text-neutral-500">
           {picked.size ? `${picked.size} selected` : "Only online radios are listed"}
         </span>
-        <button
-          className="inline-flex items-center gap-1.5 rounded-md bg-ops-green px-3 py-1 text-[11px] font-bold text-black hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+        <Button
+          tone="green"
+          size="sm"
           disabled={!picked.size}
           onClick={() => onCall([...picked.values()])}
         >
           <Phone size={11} /> Call {picked.size || ""} {picked.size === 1 ? "radio" : "radios"}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { PendingDevices } from "../components/security/PendingDevices";
 import { PersonDevicesPanel } from "../components/security/PersonDevicesPanel";
 import { SecurityRulesForm } from "../components/security/SecurityRulesForm";
+import { PasswordInput } from "../components/PasswordInput";
 import {
   createPlatformStaff,
   decidePersonDevice,
@@ -14,6 +15,7 @@ import {
   savePlatformSecurity,
   updatePlatformStaffRole,
 } from "../lib/api";
+import { Button, Field } from "../components/ui";
 
 // What each tier may do, in the words an owner would use to decide. The backend
 // is the authority (see PLATFORM_RANK in auth.ts); this is the explanation.
@@ -91,8 +93,7 @@ export function PlatformStaffRoute() {
             Accounts that sit above every company. They hold no company membership and see all tenants.
           </p>
         </div>
-        <button
-          className="inline-flex items-center gap-2 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85"
+        <Button
           onClick={() => {
             setInviting((value) => !value);
             setError(null);
@@ -100,7 +101,7 @@ export function PlatformStaffRoute() {
         >
           {inviting ? <X size={14} /> : <Plus size={14} />}
           {inviting ? "Cancel" : "Add platform user"}
-        </button>
+        </Button>
       </header>
 
       {error ? (
@@ -133,9 +134,9 @@ export function PlatformStaffRoute() {
               />
             </Field>
             <Field label="Temporary password">
-              <input
-                className="field-input"
-                type="text"
+              <PasswordInput
+                defaultVisible
+                autoComplete="new-password"
                 minLength={8}
                 required
                 value={invite.password}
@@ -164,13 +165,13 @@ export function PlatformStaffRoute() {
             </span>
           </p>
 
-          <button
-            className="mt-4 rounded-md bg-ops-red px-4 py-2 text-xs font-bold text-black hover:opacity-85 disabled:opacity-50"
+          <Button
+            className="mt-4"
             disabled={inviteMutation.isPending}
             type="submit"
           >
             {inviteMutation.isPending ? "Adding…" : "Add to platform team"}
-          </button>
+          </Button>
         </form>
       ) : null}
 
@@ -244,13 +245,13 @@ export function PlatformStaffRoute() {
                         <span className="text-[10px] text-neutral-600">Last owner</span>
                       ) : confirmRemove === person.id ? (
                         <span className="inline-flex items-center gap-2">
-                          <button
-                            className="rounded bg-ops-red px-2 py-1 text-[10px] font-bold text-black"
+                          <Button
+                            size="xs"
                             disabled={removeMutation.isPending}
                             onClick={() => removeMutation.mutate(person.id)}
                           >
                             Confirm
-                          </button>
+                          </Button>
                           <button
                             className="text-[10px] text-neutral-500 hover:text-neutral-300"
                             onClick={() => setConfirmRemove(null)}
@@ -349,14 +350,6 @@ function auditSubject(entry) {
   return email;
 }
 
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-neutral-500">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 // The platform's sign-in rules: the loosest any organization may have, and
 // the only ones platform staff follow. Plus staff devices waiting for approval.

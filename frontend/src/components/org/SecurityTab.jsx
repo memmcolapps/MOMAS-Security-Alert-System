@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { decidePersonDevice, getOrgSecurity, saveOrgSecurity } from "../../lib/api";
 import { PendingDevices } from "../security/PendingDevices";
 import { SecurityRulesForm } from "../security/SecurityRulesForm";
-import { List } from "./shared";
+import { List } from "../ui";
 
 // The organization's sign-in rules for phones and new devices, and the
 // devices waiting for approval. The platform's rules are the loosest allowed;

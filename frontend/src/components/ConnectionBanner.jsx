@@ -1,6 +1,7 @@
 import { RefreshCw, WifiOff } from "lucide-react";
 import { useConnection } from "../lib/connection";
 import { applyUpdate, useUpdateReady } from "../lib/service-worker";
+import { Button } from "./ui";
 
 function formatSyncTime(timestamp) {
   const date = new Date(timestamp);
@@ -34,12 +35,12 @@ export function ConnectionBanner() {
       <div className="flex h-8 items-center gap-3 border-b border-white/10 bg-black/60 px-4 text-[11px] text-neutral-300 backdrop-blur">
         <RefreshCw size={12} className="shrink-0 text-neutral-500" />
         <span>A new version of EPAIL Intelligence is ready.</span>
-        <button
-          className="rounded bg-ops-red px-2.5 py-0.5 font-bold text-black transition-opacity hover:opacity-85 active:opacity-70"
+        <Button
+          size="xs"
           onClick={applyUpdate}
         >
           Reload
-        </button>
+        </Button>
       </div>
     );
   }
