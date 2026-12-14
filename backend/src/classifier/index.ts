@@ -80,6 +80,8 @@ const classifierHealth = {
   last_success_at: null as string | null,
   last_failure_at: null as string | null,
   last_error: null as string | null,
+  // When a model's daily token cap is used up: until when no calls are made.
+  paused_until: {} as Record<string, string>,
 };
 
 const INCIDENT_TYPES = [
@@ -303,6 +305,60 @@ const VERIFICATION_RESPONSE_SCHEMA = {
   additionalProperties: false,
 };
 
+// ── Daily token cap (one pause per model) ──────────────────────────────────
+// A per-day 429 ("tokens per day") does not clear in a minute, so retrying it
+// only stalls the scrape cycle and the batch is dropped anyway. Instead the
+// model is paused until the time Groq names, and calls fail at once until
+// then. Failed items stay unprocessed, so the next scrape picks them up.
+const DAILY_CAP_FALLBACK_MS = 10 * 60_000;
+const _pausedUntilByModel = new Map<string, number>();
+
+class GroqPausedError extends Error {
+  until: number;
+  constructor(model: string, until: number) {
+    super(`Groq daily limit for ${model} reached; resumes at ${new Date(until).toISOString()}`);
+    this.until = until;
+  }
+}
+
+/** True when a 429 is a per-day cap rather than a per-minute one. */
+function isDailyCap(message: string) {
+  return /per day \((TPD|RPD)\)/i.test(message);
+}
+
+/** "Please try again in 1h2m31.488s" → milliseconds, or null if absent. */
+function parseTryAgainMs(message: string) {
+  const match = /try again in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)/i.exec(message || "");
+  if (!match?.[1]) return null;
+  const part = (unit: string) => Number(new RegExp(`([\\d.]+)${unit}`).exec(match[1])?.[1] || 0);
+  const ms = (part("h") * 3600 + part("m") * 60 + part("s")) * 1000;
+  return ms > 0 ? Math.ceil(ms) : null;
+}
+
+function pausedUntil(model: string) {
+  const until = _pausedUntilByModel.get(model) || 0;
+  if (until > Date.now()) return until;
+  if (until) {
+    _pausedUntilByModel.delete(model);
+    delete classifierHealth.paused_until[model];
+    console.log(`[classifier] Groq daily limit for ${model} has reset; resuming.`);
+  }
+  return 0;
+}
+
+function pauseModel(model: string, message: string, retryAfterSec: number) {
+  const waitMs = Math.max(parseTryAgainMs(message) || 0, retryAfterSec * 1000) || DAILY_CAP_FALLBACK_MS;
+  const until = Date.now() + waitMs;
+  if (until > (_pausedUntilByModel.get(model) || 0)) {
+    _pausedUntilByModel.set(model, until);
+    classifierHealth.paused_until[model] = new Date(until).toISOString();
+    console.warn(
+      `[classifier] Groq daily limit for ${model} reached; pausing calls for ${Math.ceil(waitMs / 60_000)} min (until ${new Date(until).toISOString()}).`,
+    );
+  }
+  return until;
+}
+
 // ── Slot-based rate limiter (one slot chain per model) ─────────────────────
 const _nextSlotByModel = new Map();
 
@@ -346,7 +402,7 @@ function isGroqEnabled() {
 }
 
 function getClassifierHealth() {
-  return { ...classifierHealth };
+  return { ...classifierHealth, paused_until: { ...classifierHealth.paused_until } };
 }
 
 async function checkClassifierModels() {
@@ -465,7 +521,13 @@ async function callGroqArray({ model, systemPrompt, userContent, maxTokens, labe
   let lastError = null;
 
   for (let attempt = 1; attempt <= GROQ_MAX_RETRIES; attempt++) {
+    // Checked before and after the slot wait: another call may hit the cap
+    // while this one is queued.
+    let paused = pausedUntil(model);
+    if (paused) throw new GroqPausedError(model, paused);
     await _enforceRateLimit(model);
+    paused = pausedUntil(model);
+    if (paused) throw new GroqPausedError(model, paused);
 
     try {
       const resp = await axios.post(
@@ -513,6 +575,11 @@ async function callGroqArray({ model, systemPrompt, userContent, maxTokens, labe
       lastError = err;
       classifierHealth.last_failure_at = new Date().toISOString();
       classifierHealth.last_error = err?.response?.data?.error?.message || err?.message || "Classifier request failed";
+
+      if (status === 429 && isDailyCap(classifierHealth.last_error || "")) {
+        const retryAfterSec = parseInt(err.response?.headers?.["retry-after"] || "0", 10) || 0;
+        throw new GroqPausedError(model, pauseModel(model, classifierHealth.last_error || "", retryAfterSec));
+      }
 
       if (status === 429 && attempt < GROQ_MAX_RETRIES) {
         const retryAfterMs =
@@ -574,6 +641,10 @@ async function callGroqBatch(batch) {
     }
     return batch.map((_, i) => sanitize(byId.get(i)));
   } catch (err) {
+    if (err instanceof GroqPausedError) {
+      console.warn(`[classifier] ${batch.length} item(s) left for a later run: ${err.message}.`);
+      return batch.map(() => null);
+    }
     const status = err.response?.status;
 
     if (status === 413 && batch.length > 1) {
@@ -734,6 +805,15 @@ async function triageExtractNode(state) {
   let incidents = 0;
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
     const batch = batches[batchIndex];
+    const paused = pausedUntil(GROQ_MODEL);
+    if (paused) {
+      const left = batches.slice(batchIndex).flat();
+      for (const t of left) results[t.index] = null;
+      console.warn(
+        `[graph:${state.runId}:triage_extract] Groq paused until ${new Date(paused).toISOString()}; ${left.length} item(s) left for a later run.`,
+      );
+      break;
+    }
     console.log(
       `[graph:${state.runId}:triage_extract] Groq batch ${batchIndex + 1}/${batches.length}: ${batch.length} item(s)`,
     );
@@ -966,4 +1046,4 @@ async function classifyMany(items) {
   return results;
 }
 
-export { classify, classifyMany, isGroqEnabled, checkClassifierModels, getClassifierHealth, resolveGroqModel };
+export { classify, classifyMany, isGroqEnabled, checkClassifierModels, getClassifierHealth, resolveGroqModel, isDailyCap, parseTryAgainMs };
