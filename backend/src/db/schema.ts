@@ -905,6 +905,72 @@ export async function init() {
     console.warn("[DB] Sign-in security migration note:", err.message);
   }
 
+  // Marked places and sharing with teammates (team/*.ts, routes/team.ts).
+  //   places: a building or piece of land someone marked. organization_id is
+  //     null for platform staff, whose "whole org" is the platform team.
+  //     visibility: private (only the person who made it), team (their unit),
+  //     org (their whole organization).
+  //   team_shares: a spot (a pin, an area, a saved place, or "where I am now")
+  //     or a live location sent to teammates. A live share keeps only its
+  //     latest position, never a trail.
+  //   team_share_recipients: who it was sent to, fixed when it was sent.
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS places (
+        id              SERIAL PRIMARY KEY,
+        organization_id INTEGER REFERENCES organizations(id) ON DELETE CASCADE,
+        unit_id         INTEGER REFERENCES organization_units(id) ON DELETE SET NULL,
+        created_by      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        name            TEXT NOT NULL,
+        note            TEXT,
+        colour          TEXT NOT NULL DEFAULT 'red',
+        kind            TEXT NOT NULL CHECK (kind IN ('point', 'area')),
+        lat             DOUBLE PRECISION NOT NULL,
+        lon             DOUBLE PRECISION NOT NULL,
+        geometry        JSONB,
+        area_m2         DOUBLE PRECISION,
+        visibility      TEXT NOT NULL DEFAULT 'org' CHECK (visibility IN ('private', 'team', 'org')),
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CHECK (kind = 'point' OR geometry IS NOT NULL)
+      );
+      CREATE INDEX IF NOT EXISTS idx_places_org ON places(organization_id, visibility);
+      CREATE INDEX IF NOT EXISTS idx_places_creator ON places(created_by);
+
+      CREATE TABLE IF NOT EXISTS team_shares (
+        id              BIGSERIAL PRIMARY KEY,
+        organization_id INTEGER REFERENCES organizations(id) ON DELETE CASCADE,
+        sender_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind            TEXT NOT NULL CHECK (kind IN ('spot', 'live')),
+        label           TEXT,
+        note            TEXT,
+        place_id        INTEGER REFERENCES places(id) ON DELETE SET NULL,
+        lat             DOUBLE PRECISION NOT NULL,
+        lon             DOUBLE PRECISION NOT NULL,
+        accuracy_m      REAL,
+        heading         REAL,
+        geometry        JSONB,
+        audience        TEXT NOT NULL CHECK (audience IN ('people', 'team', 'org')),
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        position_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        expires_at      TIMESTAMPTZ,
+        ended_at        TIMESTAMPTZ,
+        CHECK (kind = 'spot' OR expires_at IS NOT NULL)
+      );
+      CREATE INDEX IF NOT EXISTS idx_team_shares_sender ON team_shares(sender_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS team_share_recipients (
+        share_id     BIGINT NOT NULL REFERENCES team_shares(id) ON DELETE CASCADE,
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        dismissed_at TIMESTAMPTZ,
+        PRIMARY KEY (share_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_team_share_recipients_user ON team_share_recipients(user_id, share_id);
+    `);
+  } catch (err) {
+    console.warn("[DB] Places and team sharing migration note:", err.message);
+  }
+
   console.log("[DB] PostgreSQL schema ready");
 
   await bootstrapPlatformAdmin();

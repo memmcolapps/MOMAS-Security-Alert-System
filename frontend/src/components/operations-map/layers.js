@@ -55,6 +55,10 @@ export function createOperationsLayers(map) {
   const zoneStepLayer = L.layerGroup();
   const geofenceLayer = L.layerGroup([zoneStepLayer, zoneShapeLayer]);
   const followLayer = L.layerGroup();
+  // Marked places, what teammates shared, and the pin or area being marked.
+  const placesLayer = L.layerGroup();
+  const teamLayer = L.layerGroup();
+  const draftLayer = L.layerGroup();
 
   incidentLayer.addTo(map);
   geofenceLayer.addTo(map);
@@ -64,7 +68,10 @@ export function createOperationsLayers(map) {
   replayLayer.addTo(map);
   deviceLayer.addTo(map);
   droneLayer.addTo(map);
+  placesLayer.addTo(map);
+  teamLayer.addTo(map);
   sosLayer.addTo(map);
+  draftLayer.addTo(map);
 
   return {
     incidentLayer,
@@ -83,6 +90,9 @@ export function createOperationsLayers(map) {
     zoneShapeLayer,
     zoneStepLayer,
     followLayer,
+    placesLayer,
+    teamLayer,
+    draftLayer,
   };
 }
 

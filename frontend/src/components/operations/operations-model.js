@@ -21,6 +21,7 @@ export const LAYER_LABELS = {
   drones: "Drones",
   fences: "Geofences",
   coverage: "Coverage",
+  places: "Places",
 };
 
 export const COVERAGE_HOURS = ["1", "4", "12", "24"];

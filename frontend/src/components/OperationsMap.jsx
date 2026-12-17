@@ -7,6 +7,7 @@ import { useOverlayLayers } from "./operations-map/use-overlay-layers";
 import { useRadioLayer } from "./operations-map/use-radio-layer";
 import { useReplayLayer } from "./operations-map/use-replay-layer";
 import { useZoneLayers } from "./operations-map/use-zone-layers";
+import { addTeamControls, useTeamLayers } from "./operations-map/use-team-layers";
 
 const NO_IDS = new Set();
 const NO_SOS_TRAILS = {};
@@ -44,6 +45,20 @@ export function OperationsMap({
   onTrackRadio,
   onTrackPause,
   onTrackedMotion,
+  places = [],
+  shares = [],
+  draft = null,
+  selectedSpot = null,
+  markMode = null,
+  sharingLocation = false,
+  myFix = null,
+  now = 0,
+  onMapPoint,
+  onAreaPoint,
+  onFinishArea,
+  onDraftMove,
+  onSelectSpot,
+  onTeamControl,
 }) {
   const mapNode = useRef(null);
   const mapRef = useRef(null);
@@ -55,7 +70,22 @@ export function OperationsMap({
   const trackRef = useRef({ id: null, paused: false, lastCheck: 0 });
   const callbacksRef = useRef({});
   const trailRef = useRef(trail);
-  callbacksRef.current = { onRadioSelect, onTrackRadio, onTrackPause, onTrackedMotion, onRadioStatuses };
+  const teamButtonsRef = useRef({});
+  callbacksRef.current = {
+    onRadioSelect,
+    onTrackRadio,
+    onTrackPause,
+    onTrackedMotion,
+    onRadioStatuses,
+    onMapPoint,
+    onAreaPoint,
+    onFinishArea,
+    onDraftMove,
+    onSelectSpot,
+    onTeamControl,
+    markMode,
+    drawingArea: Boolean(draft?.drawing),
+  };
   const filterRef = useRef(radioFilter);
   filterRef.current = radioFilter;
   trackRef.current.id = trackedRadioId;
@@ -80,6 +110,7 @@ export function OperationsMap({
 
     const layers = createOperationsLayers(map);
     addRecenterControl(map);
+    teamButtonsRef.current = addTeamControls(map, callbacksRef);
 
     layersRef.current = { setBasemap, ...layers };
     mapRef.current = map;
@@ -87,8 +118,26 @@ export function OperationsMap({
     const syncView = () => setZoneView({ zoom: map.getZoom(), bounds: map.getBounds() });
     map.on("moveend", syncView);
     syncView();
-    // A click on empty map puts a clicked zone's lines away again.
-    map.on("click", () => setZoneFocus(null));
+    // A click on empty map puts a clicked zone's lines away again. While
+    // marking, it drops the pin or adds the area's next corner instead.
+    map.on("click", (event) => {
+      const callbacks = callbacksRef.current;
+      if (callbacks.drawingArea || callbacks.markMode === "area") {
+        callbacks.onAreaPoint?.({ lat: event.latlng.lat, lon: event.latlng.lng });
+        return;
+      }
+      if (callbacks.markMode === "pin") {
+        callbacks.onMapPoint?.({ lat: event.latlng.lat, lon: event.latlng.lng });
+        return;
+      }
+      setZoneFocus(null);
+    });
+    // Right-click, or press and hold on a touch screen: drop a pin there.
+    map.on("contextmenu", (event) => {
+      const callbacks = callbacksRef.current;
+      if (callbacks.drawingArea) return;
+      callbacks.onMapPoint?.({ lat: event.latlng.lat, lon: event.latlng.lng });
+    });
 
     // Grabbing the map means the operator wants to look somewhere else; the
     // camera stops chasing the tracked radio until they ask it to.
@@ -162,6 +211,21 @@ export function OperationsMap({
     trackPaused,
   });
   useReplayLayer({ mapRef, layersRef, replay, replayTime });
+  useTeamLayers({
+    mapRef,
+    layersRef,
+    callbacksRef,
+    teamButtonsRef,
+    places,
+    shares,
+    draft,
+    selected: selectedSpot,
+    showPlaces: activeLayers?.places !== false,
+    markMode,
+    sharing: sharingLocation,
+    myFix,
+    now,
+  });
   useOverlayLayers({
     mapRef,
     layersRef,

@@ -13,6 +13,7 @@ import osintRouter from "./routes/osint";
 import pocstarsRouter from "./routes/pocstars";
 import pocstarsAdminRouter from "./routes/pocstars-admin";
 import platformStaffRouter from "./routes/platform-staff";
+import teamRouter from "./routes/team";
 import { startMavlinkListener } from "./drones/mavlink-listener";
 import { startGeofenceMonitor } from "./geofencing/engine";
 import { startRadioPositionRecorder } from "./pocstars/position-recorder";
@@ -145,6 +146,7 @@ app.route("/api/org", orgRouter);
 app.route("/api/osint", osintRouter);
 app.route("/api/geofences", geofencesRouter);
 app.route("/api/alerts", alertsRouter);
+app.route("/api/team", teamRouter);
 app.use("/api/pocstars/radio/live", requireAuth);
 app.get("/api/pocstars/radio/live", upgradeWebSocket((c) => liveRadioWebSocket(c)));
 // Console-to-console calls: presence, ringing and call setup. Voice goes

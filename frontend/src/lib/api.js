@@ -808,11 +808,74 @@ export function alertsEventsUrl() {
 }
 
 // The alerts feed, shared by every listener on the page (siren, radio bar,
-// alarms list) so the tab holds one connection to it rather than three.
-const alertsStream = createSharedEventSource({ getUrl: alertsEventsUrl, events: ["alert_new", "alert_updated"] });
+// alarms list) so the tab holds one connection to it rather than three. Places
+// and locations shared by teammates ride on the same connection.
+const ALERT_EVENTS = ["alert_new", "alert_updated"];
+const TEAM_EVENTS = ["share_new", "share_moved", "share_ended"];
+const alertsStream = createSharedEventSource({ getUrl: alertsEventsUrl, events: [...ALERT_EVENTS, ...TEAM_EVENTS] });
+
+// Each kind of listener hears only its own events: a teammate's position every
+// few seconds must not make the alarm list refetch.
+function subscribeTo(names, subscriber) {
+  return alertsStream.subscribe({
+    ...subscriber,
+    onEvent: (name, event) => {
+      if (names.includes(name)) subscriber.onEvent?.(name, event);
+    },
+  });
+}
 
 export function subscribeAlerts(subscriber) {
-  return alertsStream.subscribe(subscriber);
+  return subscribeTo(ALERT_EVENTS, subscriber);
+}
+
+export function subscribeTeam(subscriber) {
+  return subscribeTo(TEAM_EVENTS, subscriber);
+}
+
+// ── Places and sharing with teammates ──────────────────────────────────────
+
+export function getTeammates() {
+  return request("/api/team/people");
+}
+
+export function whereIs(lat, lon) {
+  return request(`/api/team/where?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+}
+
+export function listPlaces() {
+  return request("/api/team/places");
+}
+
+export function savePlace(place) {
+  return request(place.id ? `/api/team/places/${encodeURIComponent(place.id)}` : "/api/team/places", {
+    method: place.id ? "PUT" : "POST",
+    body: JSON.stringify(place),
+  });
+}
+
+export function deletePlace(id) {
+  return request(`/api/team/places/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function listShares() {
+  return request("/api/team/shares");
+}
+
+export function createShare(share) {
+  return request("/api/team/shares", { method: "POST", body: JSON.stringify(share) });
+}
+
+export function sendSharePosition(id, position) {
+  return request(`/api/team/shares/${encodeURIComponent(id)}/position`, { method: "POST", body: JSON.stringify(position) });
+}
+
+export function stopShare(id) {
+  return request(`/api/team/shares/${encodeURIComponent(id)}/stop`, { method: "POST" });
+}
+
+export function dismissShare(id) {
+  return request(`/api/team/shares/${encodeURIComponent(id)}/dismiss`, { method: "POST" });
 }
 
 export function listGeofences() {

@@ -188,3 +188,17 @@ export {
   deleteOrganizationUnit,
 } from "./organizations";
 export { createAuditLog, listAuditLogs, listPlatformAuditLogs } from "./audit";
+export {
+  listPlaces,
+  getPlace,
+  createPlace,
+  updatePlace,
+  deletePlace,
+  listTeammates,
+  createShare,
+  getShare,
+  listActiveShares,
+  moveLiveShare,
+  endShare,
+  dismissShare,
+} from "./team";

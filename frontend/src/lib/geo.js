@@ -60,3 +60,30 @@ export function formatDistance(metres) {
   if (metres < 10_000) return `${(metres / 1000).toFixed(1)} km`;
   return `${Math.round(metres / 1000)} km`;
 }
+
+/**
+ * Square metres inside a ring of [lon, lat] pairs, flat-earth around its first
+ * corner: exact enough for a building or a plot of land. The server works the
+ * saved figure out the same way (backend team/rules.ts).
+ */
+export function ringAreaM2(ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return 0;
+  const metresPerDegree = 111_320;
+  const [lon0, lat0] = ring[0];
+  const xScale = Math.cos(toRad(lat0)) * metresPerDegree;
+  const xy = ring.map(([lon, lat]) => [(lon - lon0) * xScale, (lat - lat0) * metresPerDegree]);
+  let twice = 0;
+  for (let i = 0; i < xy.length; i += 1) {
+    const [x1, y1] = xy[i];
+    const [x2, y2] = xy[(i + 1) % xy.length];
+    twice += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(twice) / 2;
+}
+
+/** The average of a ring's corners, as { lat, lon }: an area's own point for links and directions. */
+export function ringCentre(ring) {
+  const lon = ring.reduce((sum, point) => sum + point[0], 0) / ring.length;
+  const lat = ring.reduce((sum, point) => sum + point[1], 0) / ring.length;
+  return { lat, lon };
+}

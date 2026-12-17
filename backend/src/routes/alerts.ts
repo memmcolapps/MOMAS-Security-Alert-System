@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { isPlatformStaff, orgScope, primaryOrganization, requireAuth, requireOperator } from "../auth";
+import { isDuressRequest, isPlatformStaff, orgScope, primaryOrganization, requireAuth, requireOperator } from "../auth";
 import { env } from "../config";
 import * as db from "../db";
 import { bus } from "../events";
@@ -14,6 +14,9 @@ type Client = {
   unitId: number | null;
   modules?: string[];
   admin: boolean;
+  // Whose console this is, for team shares sent to one person. Null for a
+  // panic sign-in, which must never see a real teammate's location.
+  userId: number | null;
 };
 
 const router = new Hono();
@@ -91,6 +94,16 @@ bus.on("operational-alert:updated", (alert) => broadcast("alert_updated", alert,
 bus.on("pocstars-alert:new", (alert) => broadcast("alert_new", alert, "pocstars"));
 bus.on("pocstars-alert:updated", (alert) => broadcast("alert_updated", alert, "pocstars"));
 
+// Places and locations shared with teammates (routes/team.ts) go to the named
+// people only, over the feed every console already holds open.
+bus.on("team:event", ({ userIds, event, data }: { userIds: number[]; event: string; data: unknown }) => {
+  const to = new Set(userIds.map(Number));
+  const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of clients) {
+    if (client.userId != null && to.has(client.userId)) void client.write(message).catch(() => clients.delete(client));
+  }
+});
+
 router.use("*", requireAuth);
 
 router.get("/events", (c) => {
@@ -108,6 +121,7 @@ router.get("/events", (c) => {
     unitId: membership?.scope_level === "unit" ? membership.unit_id : null,
     modules: membership?.modules,
     admin: isPlatformStaff(user),
+    userId: isDuressRequest(c) ? null : Number(user?.id) || null,
   };
   clients.add(client);
   return stream.response;

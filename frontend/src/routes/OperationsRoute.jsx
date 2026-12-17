@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, LocateFixed, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OperationsMap } from "../components/OperationsMap";
 import { AlarmBanner } from "../components/operations/AlarmBanner";
@@ -48,12 +48,24 @@ import { MODULES, hasRadioNetwork, isVehicle, moduleSet } from "../lib/modules";
 import { rangeForMode, todayISO } from "../lib/domain";
 import { usePersistentChoice, usePersistentFlag } from "../lib/use-persistent";
 import { useMe } from "../lib/use-me";
+import { parseAt } from "../lib/coords";
+import { polygonSelfIntersects } from "../lib/fence-placement";
+import { ringAreaM2, ringCentre } from "../lib/geo";
+import { locateOnce, useTeam } from "../lib/team-session";
+import { SpotCard } from "../components/team/SpotCard";
+import { ShareLocationSheet } from "../components/team/ShareLocationSheet";
+import { ZONE_DRAFT_KEY } from "../components/team/team-format";
+import { Button, useEscapeKey } from "../components/ui";
 
 // Stable, so an idle map is not handed a "new" empty trail on every render.
 const EMPTY_TRAIL = [];
 // One shared empty list, so a disabled module or a loading query does not
 // hand the memos below a new array on every render.
 const EMPTY_LIST = [];
+
+const ORG_MANAGER_ROLES = ["org_owner", "org_admin", "admin"];
+const ZONE_MANAGER_ROLES = ["org_owner", "org_admin", "unit_admin", "admin"];
+const sameId = (a, b) => String(a) === String(b);
 
 export function OperationsRoute() {
   const meQuery = useMe();
@@ -67,6 +79,10 @@ export function OperationsRoute() {
   const hasDrone = enabledModules.has("drone");
   const hasOsint = enabledModules.has("osint");
   const hasGeofence = enabledModules.has("geofence");
+  const team = useTeam();
+  const platform = isPlatformStaff(user);
+  const canManagePlaces = isPlatformOperator(user) || ORG_MANAGER_ROLES.includes(membership?.role);
+  const canMakeZones = hasGeofence && (isPlatformOperator(user) || ZONE_MANAGER_ROLES.includes(membership?.role));
   // Collection is platform-wide and spends shared API quota, so the trigger is
   // operator work. Showing it to tenants only bought them a 403.
   const canTriggerScrape = isPlatformOperator(meQuery.data?.user);
@@ -87,7 +103,7 @@ export function OperationsRoute() {
   // What each radio is doing, as the map works it out - for the counts bar and
   // the fleet list, which must agree with the pins exactly.
   const [radioStatuses, setRadioStatuses] = useState({});
-  const [activeLayers, setActiveLayers] = useState({ live: true, heat: false, devices: true, drones: true, fences: true, coverage: false });
+  const [activeLayers, setActiveLayers] = useState({ live: true, heat: false, devices: true, drones: true, fences: true, coverage: false, places: true });
   const visibleLayers = {
     ...activeLayers,
     live: hasOsint && activeLayers.live,
@@ -96,12 +112,14 @@ export function OperationsRoute() {
     drones: hasDrone && activeLayers.drones,
     fences: hasGeofence && activeLayers.fences,
     coverage: hasRadio && activeLayers.coverage,
+    places: activeLayers.places,
   };
   const availableLayers = Object.fromEntries(Object.entries(LAYER_LABELS).filter(([key]) => (
     key === "live" || key === "heat" ? hasOsint
       : key === "devices" || key === "coverage" ? hasRadio
         : key === "fences" ? hasGeofence
-        : key === "drones" ? hasDrone : true
+        : key === "drones" ? hasDrone
+        : key === "places" ? team.places.length > 0 : true
   )));
   // Geofence step lines: only when needed (hover, click, close in, crossed) or always.
   const [fenceSteps, setFenceSteps] = usePersistentChoice("momas_ops_fence_steps", "auto", ["auto", "always"]);
@@ -121,6 +139,83 @@ export function OperationsRoute() {
   // replay of "the last hour" does not slide while someone is watching it.
   const [replay, setReplay] = useState(null);
   const [replayTime, setReplayTime] = useState(null);
+
+  // ── Marking places and sharing ──
+  // markMode: "pin" (the next tap drops a pin) or "area" (taps add corners).
+  // draft: the pin or area not yet saved. selectedSpot: what the card shows,
+  // { type: "draft" } or { type: "place" | "share", id }.
+  const [markMode, setMarkMode] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [selectedSpot, setSelectedSpot] = useState(null);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [markHint, setMarkHint] = useState("");
+  const [locating, setLocating] = useState(false);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+
+  const dropPin = useCallback((point) => {
+    setDraft({ kind: "point", lat: point.lat, lon: point.lon });
+    setSelectedSpot({ type: "draft" });
+    setMarkMode(null);
+    setMarkHint("");
+  }, []);
+  const addCorner = useCallback((point) => {
+    setSelectedSpot(null);
+    setMarkHint("");
+    setDraft((current) =>
+      current?.kind === "area" && current.drawing
+        ? { ...current, points: [...current.points, [point.lon, point.lat]] }
+        : { kind: "area", drawing: true, points: [[point.lon, point.lat]] },
+    );
+  }, []);
+  const finishArea = useCallback(() => {
+    const current = draftRef.current;
+    if (!current?.drawing || current.points.length < 3) return;
+    if (polygonSelfIntersects(current.points)) {
+      setMarkHint("The outline crosses itself. Undo the last corner and try again.");
+      return;
+    }
+    setDraft({ ...current, drawing: false });
+    setSelectedSpot({ type: "draft" });
+    setMarkMode(null);
+    setMarkHint("");
+  }, []);
+  const cancelMarking = useCallback(() => {
+    setMarkMode(null);
+    setMarkHint("");
+    setDraft((current) => (current?.drawing ? null : current));
+  }, []);
+  const onTeamControl = useCallback((key) => {
+    if (key === "share") {
+      setShareSheetOpen(true);
+      return;
+    }
+    setSelectedSpot(null);
+    setMarkHint("");
+    setDraft(null);
+    setMarkMode((current) => (current === key ? null : key));
+  }, []);
+  const selectSpot = useCallback((next) => {
+    setSelectedSpot(next);
+    // Opening something else puts away a pin that was never saved.
+    if (next.type !== "draft") setDraft((current) => (current?.drawing ? current : null));
+  }, []);
+  const moveDraft = useCallback((point) => {
+    setDraft((current) => (current?.kind === "point" ? { ...current, ...point } : current));
+  }, []);
+  async function pinMyLocation() {
+    setLocating(true);
+    setMarkHint("");
+    try {
+      const position = await locateOnce();
+      dropPin(position);
+      setFocusTarget({ lat: position.lat, lon: position.lon, zoom: 17 });
+    } catch (error) {
+      setMarkHint(error.message);
+    } finally {
+      setLocating(false);
+    }
+  }
 
   const incidentQuery = useQuery({
     queryKey: ["incidents", from, to],
@@ -376,6 +471,110 @@ export function OperationsRoute() {
     navigate,
   });
 
+  // What the card shows, worked out from the live lists so a place renamed
+  // elsewhere, or a teammate's dot moving, updates the open card.
+  const spot = useMemo(() => {
+    if (!selectedSpot) return null;
+    if (selectedSpot.type === "draft") {
+      if (!draft || draft.drawing) return null;
+      if (draft.kind === "point") return { type: "draft", kind: "point", lat: draft.lat, lon: draft.lon };
+      return { type: "draft", kind: "area", ...ringCentre(draft.points), ring: draft.points, area_m2: ringAreaM2(draft.points) };
+    }
+    if (selectedSpot.type === "place") {
+      const place = team.places.find((item) => sameId(item.id, selectedSpot.id));
+      if (!place) return null;
+      return { type: "place", kind: place.kind, lat: Number(place.lat), lon: Number(place.lon), ring: place.geometry, area_m2: Number(place.area_m2) || null, place };
+    }
+    const share = team.shares.find((item) => sameId(item.id, selectedSpot.id));
+    if (!share) return null;
+    const ring = Array.isArray(share.geometry) ? share.geometry : null;
+    return { type: "share", kind: ring ? "area" : "point", lat: Number(share.lat), lon: Number(share.lon), ring, area_m2: ring ? ringAreaM2(ring) : null, share };
+  }, [selectedSpot, draft, team.places, team.shares]);
+
+  const linkAt = routeSearch?.at || "";
+  const linkPlace = routeSearch?.place || "";
+  const linkShare = routeSearch?.share || "";
+  const clearSpotLink = useCallback(() => {
+    if (!linkAt && !linkPlace && !linkShare) return;
+    navigate({
+      to: "/",
+      search: (previous) => {
+        const { at: _at, place: _place, share: _share, ...rest } = previous || {};
+        return rest;
+      },
+      replace: true,
+    });
+  }, [linkAt, linkPlace, linkShare, navigate]);
+
+  const closeSpot = useCallback(() => {
+    setSelectedSpot(null);
+    // A pin that was never saved goes with its card.
+    setDraft((current) => (current?.drawing ? current : null));
+    clearSpotLink();
+  }, [clearSpotLink]);
+
+  // Links: ?at=lat,lon (a spot), ?place=id (a saved place), ?share=id (a
+  // teammate's share, from "Show on map"). Each opens its card once.
+  const handledLinkRef = useRef("");
+  useEffect(() => {
+    const key = `${linkAt}|${linkPlace}|${linkShare}`;
+    if (!linkAt && !linkPlace && !linkShare) {
+      handledLinkRef.current = "";
+      return;
+    }
+    if (handledLinkRef.current === key) return;
+    const open = (next, lat, lon, zoom = 17) => {
+      handledLinkRef.current = key;
+      setMarkMode(null);
+      selectSpot(next);
+      setFocusTarget({ lat: Number(lat), lon: Number(lon), zoom, key: Date.now() });
+    };
+    if (linkShare) {
+      if (!team.sharesReady) return;
+      const share = team.shares.find((item) => sameId(item.id, linkShare));
+      if (share) {
+        open({ type: "share", id: share.id }, share.lat, share.lon);
+        return;
+      }
+    }
+    if (linkPlace) {
+      if (!team.placesReady) return;
+      const place = team.places.find((item) => sameId(item.id, linkPlace));
+      if (place) {
+        open({ type: "place", id: place.id }, place.lat, place.lon, place.kind === "area" ? 16 : 17);
+        return;
+      }
+    }
+    const at = parseAt(linkAt);
+    handledLinkRef.current = key;
+    if (at) {
+      setDraft({ kind: "point", lat: at.lat, lon: at.lon });
+      open({ type: "draft" }, at.lat, at.lon, at.zoom ?? 17);
+    }
+  }, [linkAt, linkPlace, linkShare, team.shares, team.places, team.sharesReady, team.placesReady, selectSpot]);
+
+  // A place deleted, or a share ended, while its card was open.
+  useEffect(() => {
+    if (selectedSpot && selectedSpot.type !== "draft" && !spot && team.placesReady && team.sharesReady) closeSpot();
+  }, [selectedSpot, spot, team.placesReady, team.sharesReady, closeSpot]);
+
+  useEscapeKey(() => {
+    if (markMode || draft?.drawing) cancelMarking();
+    else if (selectedSpot) closeSpot();
+  }, Boolean(markMode || draft?.drawing || selectedSpot) && !shareSheetOpen);
+
+  function turnIntoZone(target) {
+    try {
+      window.sessionStorage.setItem(
+        ZONE_DRAFT_KEY,
+        JSON.stringify({ name: target.place?.name || "", kind: target.kind, ring: target.ring || null, lat: target.lat, lon: target.lon }),
+      );
+    } catch {
+      // Without storage the editor still opens, just empty.
+    }
+    navigate({ to: "/geofences" });
+  }
+
   const visibleIncidents = useMemo(
     () =>
       incidents.filter(
@@ -449,7 +648,80 @@ export function OperationsRoute() {
         onTrackRadio={trackRadio}
         onTrackPause={pauseTracking}
         onTrackedMotion={reportTrackedMotion}
+        places={team.places}
+        shares={team.shares}
+        draft={draft}
+        selectedSpot={selectedSpot}
+        markMode={markMode}
+        sharingLocation={Boolean(team.myLive)}
+        myFix={team.fix}
+        now={team.now}
+        onMapPoint={dropPin}
+        onAreaPoint={addCorner}
+        onFinishArea={finishArea}
+        onDraftMove={moveDraft}
+        onSelectSpot={selectSpot}
+        onTeamControl={onTeamControl}
       />
+
+      {markMode === "pin" || markMode === "area" || draft?.drawing ? (
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--ops-chrome)+0.75rem)] z-[1150] flex justify-center px-3">
+          <div className="pointer-events-auto flex max-w-full flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-neutral-950/95 px-3 py-2 shadow-2xl backdrop-blur">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="px-1 text-[12px] font-semibold text-neutral-100">
+                {markMode === "pin"
+                  ? "Tap the map to drop a pin"
+                  : !draft?.points?.length
+                    ? "Tap the map to place the first corner"
+                    : `${draft.points.length} ${draft.points.length === 1 ? "corner" : "corners"} · tap to add more`}
+              </span>
+              {markMode === "pin" ? (
+                <Button variant="outline" size="sm" onClick={pinMyLocation} disabled={locating}>
+                  <LocateFixed size={13} /> {locating ? "Finding you…" : "My location"}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!draft?.points?.length}
+                  onClick={() => setDraft((current) => (current?.drawing ? { ...current, points: current.points.slice(0, -1) } : current))}
+                >
+                  <Undo2 size={13} /> Undo
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={cancelMarking}>
+                Cancel
+              </Button>
+              {markMode !== "pin" ? (
+                <Button size="sm" onClick={finishArea} disabled={(draft?.points?.length || 0) < 3}>
+                  Done
+                </Button>
+              ) : null}
+            </div>
+            {markHint ? <p className="text-[11px] text-ops-amber-200">{markHint}</p> : null}
+          </div>
+        </div>
+      ) : null}
+
+      {spot ? (
+        <div className="pointer-events-none fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-[1160] flex justify-center sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-[calc(var(--ops-chrome)+0.75rem)]">
+          <SpotCard
+            spot={spot}
+            onClose={closeSpot}
+            onSaved={(place) => {
+              setDraft(null);
+              setSelectedSpot({ type: "place", id: place.id });
+              clearSpotLink();
+            }}
+            onZone={turnIntoZone}
+            canZone={canMakeZones}
+            platform={platform}
+            user={{ id: user?.id, canManage: canManagePlaces }}
+          />
+        </div>
+      ) : null}
+
+      {shareSheetOpen ? <ShareLocationSheet onClose={() => setShareSheetOpen(false)} /> : null}
 
       {hasRadio && replay ? (
         <ReplayPanel

@@ -17,6 +17,7 @@ import { RulesSection } from "../components/geofences/RulesSection";
 import { ZoneList } from "../components/geofences/ZoneList";
 import { useGeofenceTargets } from "../components/geofences/use-geofence-targets";
 import { useZonePreview } from "../components/geofences/use-zone-preview";
+import { ZONE_DRAFT_KEY } from "../components/team/team-format";
 
 export function GeofencesRoute() {
   const queryClient = useQueryClient();
@@ -133,6 +134,32 @@ export function GeofencesRoute() {
     const points = radios.filter((radio) => !keys || keys.has(radio.key));
     if (points.length) fitTo(points, 0.3);
   }
+
+  // "Turn into a zone" on the map: open the editor on that pin or area. Read
+  // once, then forgotten, so a reload does not open it again.
+  const draftReady = meQuery.isSuccess && (!isAdmin || organizationsQuery.isSuccess);
+  useEffect(() => {
+    if (!draftReady) return;
+    let handoff = null;
+    try {
+      handoff = JSON.parse(window.sessionStorage.getItem(ZONE_DRAFT_KEY) || "null");
+      window.sessionStorage.removeItem(ZONE_DRAFT_KEY);
+    } catch {
+      handoff = null;
+    }
+    if (!handoff || !canManage) return;
+    const org = String(membership?.organization_id || organizations[0]?.id || "");
+    const lat = Number(handoff.lat);
+    const lon = Number(handoff.lon);
+    if (handoff.kind === "area" && Array.isArray(handoff.ring) && handoff.ring.length >= 3) {
+      openEditor({ ...EMPTY_ZONE, organization_id: org, name: handoff.name || "", shape_type: "polygon", points: handoff.ring }, [newRule()]);
+      fitTo(handoff.ring.map(([pointLon, pointLat]) => ({ lat: pointLat, lon: pointLon })), 0.3);
+    } else if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      openEditor({ ...EMPTY_ZONE, organization_id: org, name: handoff.name || "", center_lat: lat, center_lon: lon, radius_m: DEFAULT_RADIUS }, [newRule()]);
+      setFitToken({ bounds: L.latLng(lat, lon).toBounds(DEFAULT_RADIUS * 4), key: Date.now() });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady]);
 
   function startEdit(target) {
     const form = toForm(target);

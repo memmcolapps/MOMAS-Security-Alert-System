@@ -20,6 +20,9 @@ import { LiveRadioBar } from "./components/LiveRadioBar";
 import { SosAlarmBanner, SosAlarmProvider } from "./components/SosAlarm";
 import { ConfirmProvider } from "./components/ui";
 import { FollowProvider } from "./lib/follow-session";
+import { TeamProvider } from "./lib/team-session";
+import { LiveShareStrip } from "./components/team/LiveShareStrip";
+import { TeamNotices } from "./components/team/TeamNotices";
 import { LiveRadioProvider } from "./lib/live-radio-session";
 import { CallsProvider } from "./lib/console-calls";
 import { CallOverlays, CallStrip } from "./components/calls/CallOverlays";
@@ -95,12 +98,14 @@ function RootLayout() {
     <LiveRadioProvider mayTalk={mayTalk}>
       <CallsProvider enabled={showHeader && Boolean(session.token)} sessionKey={`${session.token}:${session.organizationId}`}>
       <FollowProvider>
+      <TeamProvider enabled={showHeader && Boolean(session.token)}>
         <SosAlarmProvider enabled={showHeader && showRadio}>
           {showHeader ? (
             <div ref={chromeRef} className="fixed left-0 right-0 top-0 z-[1100]">
               <AppHeader />
               {showRadio ? <LiveRadioBar /> : null}
               <CallStrip />
+              <LiveShareStrip platform={Boolean(platformRank(me))} />
               <ConnectionBanner />
             </div>
           ) : null}
@@ -110,8 +115,10 @@ function RootLayout() {
           {showHeader && showRadio ? <FollowBar /> : null}
           {showHeader && showRadio ? <SosAlarmBanner /> : null}
           {showHeader ? <CallOverlays /> : null}
+          {showHeader ? <TeamNotices /> : null}
           <AppLock enabled={showHeader && Boolean(session.token)} />
         </SosAlarmProvider>
+      </TeamProvider>
       </FollowProvider>
       </CallsProvider>
     </LiveRadioProvider>
@@ -220,6 +227,10 @@ const indexRoute = createRoute({
   validateSearch: (search) => ({
     ...(search.focus ? { focus: String(search.focus) } : {}),
     ...(search.track ? { track: String(search.track) } : {}),
+    // A spot, a saved place or a teammate's share to open on arrival.
+    ...(search.at ? { at: String(search.at) } : {}),
+    ...(search.place ? { place: String(search.place) } : {}),
+    ...(search.share ? { share: String(search.share) } : {}),
   }),
   component: page("OperationsRoute"),
 });

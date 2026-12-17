@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getLocations } from "./api";
 import { bearingBetween, distanceMetres } from "./geo";
+import { useWakeLock } from "./wake-lock";
 
 const FollowContext = createContext(null);
 
@@ -196,29 +197,7 @@ export function FollowProvider({ children }) {
 
   // Screens sleep. A response that takes twenty minutes should not need
   // somebody to keep tapping the glass.
-  useEffect(() => {
-    if (!following || !window.navigator.wakeLock) return undefined;
-    let sentinel = null;
-    let released = false;
-    const request = () =>
-      window.navigator.wakeLock
-        .request("screen")
-        .then((lock) => {
-          if (released) lock.release().catch(() => {});
-          else sentinel = lock;
-        })
-        .catch(() => {});
-    request();
-    const onVisible = () => {
-      if (window.document.visibilityState === "visible" && !sentinel) request();
-    };
-    window.document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      released = true;
-      window.document.removeEventListener("visibilitychange", onVisible);
-      sentinel?.release().catch(() => {});
-    };
-  }, [following]);
+  useWakeLock(following);
 
   const value = useMemo(() => {
     const distance_m =
