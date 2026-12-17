@@ -185,7 +185,7 @@ function TrackTile({
 }
 
 // An empty cell: find another radio to track without going back to the list.
-function AddTile({ devices, trackedIds, onTrack, stacked = false }) {
+function AddTile({ devices, trackedIds, onTrack, stacked = false, addRadio = false }) {
   const [query, setQuery] = useState("");
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -233,7 +233,7 @@ function AddTile({ devices, trackedIds, onTrack, stacked = false }) {
       ) : query.trim() ? (
         <span>No radios match.</span>
       ) : stacked ? null : (
-        <span>or pick one from the radio list</span>
+        <span>{addRadio ? "or use Add radio above" : "or pick one from the radio list"}</span>
       )}
     </section>
   );
@@ -319,8 +319,28 @@ export function TrackGrid({
   onReplay,
   onReorder,
   onBringForward,
+  // The radio list, shown as a popover from "Add radio" while the tiles have
+  // the screen. Without it the bar has no Add button (the side list is up).
+  addRadio = null,
 }) {
   const areaRef = useRef(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const addRef = useRef(null);
+  // Clicking anywhere else, or Esc, puts the list away. Picking a radio does
+  // not, so several can be added in a row.
+  useEffect(() => {
+    if (!addOpen) return undefined;
+    const outside = (event) => {
+      if (!addRef.current?.contains(event.target)) setAddOpen(false);
+    };
+    const escape = (event) => event.key === "Escape" && setAddOpen(false);
+    window.document.addEventListener("pointerdown", outside);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [addOpen]);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const [maximised, setMaximised] = useState(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -445,8 +465,25 @@ export function TrackGrid({
         instant; this hides it while the tiles are up. */}
       <div className="absolute inset-x-0 bottom-0 top-[var(--ops-chrome)] z-[899] bg-ops-bg" />
       <div ref={wrapperRef} style={{ ...style, paddingTop: padTop }} className="absolute z-[900] flex flex-col gap-2 transition-[padding] duration-200">
-        <div className="glass-panel flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-1.5 text-[11px] text-neutral-300">
+        {/* Above the tiles: each tile's map stacks its layers up to z 1000,
+            and the bar's menus ("Add radio", "+2 not shown") open over them. */}
+        <div className="glass-panel relative z-[1100] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-1.5 text-[11px] text-neutral-300">
           <span className="font-bold text-neutral-100">{stacked ? `Tracking ${tracked.length}` : `Tracking ${tracked.length} radios`}</span>
+          {addRadio && !stacked ? (
+            <span ref={addRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setAddOpen((open) => !open)}
+                aria-expanded={addOpen}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-bold transition active:scale-[0.98] ${
+                  addOpen ? "bg-white/[0.18] text-neutral-100" : "bg-ops-red text-black hover:opacity-90"
+                }`}
+              >
+                <Plus size={12} strokeWidth={2.5} /> Add radio
+              </button>
+              {addOpen ? <div className="absolute left-0 top-full z-30 mt-1.5">{addRadio}</div> : null}
+            </span>
+          ) : null}
           <Segmented
             value={view}
             onChange={onView}
@@ -587,7 +624,7 @@ export function TrackGrid({
                 }}
               />
             ))}
-            {emptyCells > 0 && !maximised ? <AddTile devices={devices} trackedIds={trackedIds} onTrack={onTrack} /> : null}
+            {emptyCells > 0 && !maximised ? <AddTile devices={devices} trackedIds={trackedIds} onTrack={onTrack} addRadio={Boolean(addRadio)} /> : null}
           </div>
         )}
       </div>

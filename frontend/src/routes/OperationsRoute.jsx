@@ -376,9 +376,9 @@ export function OperationsRoute() {
   useEffect(() => {
     if (gridActive && !wasGridRef.current) {
       const positions = tracked.map((item) => fixFromLocation(latestLocationsRef.current.get(item.deviceId))).filter(Boolean);
-      // The space the tiles get: the whole width on a phone, less the radio
-      // list and the feed on a desktop.
-      const width = narrow ? window.innerWidth - 16 : window.innerWidth - 440;
+      // The space the tiles get: the whole width on a phone, less the feed's
+      // handle on a desktop (the radio list folds into "Add radio").
+      const width = narrow ? window.innerWidth - 16 : window.innerWidth - 64;
       setTrackView(fitsTogether(positions, width, window.innerHeight - 120) ? "together" : "split");
     }
     wasGridRef.current = gridActive;
@@ -618,7 +618,7 @@ export function OperationsRoute() {
   const { tourStops, startLiveMode, stopLiveMode } = tour;
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-ops-bg text-neutral-200">
+    <main className={`relative h-screen w-screen overflow-hidden bg-ops-bg text-neutral-200 ${gridActive ? "tiles-up" : ""}`}>
       <OperationsMap
         incidents={hasOsint ? visibleIncidents : []}
         devices={mapDevices}
@@ -765,7 +765,9 @@ export function OperationsRoute() {
               : {
                   top: "calc(var(--ops-chrome) + 0.75rem)",
                   bottom: "0.75rem",
-                  left: visibleLayers.devices ? "calc(4rem + 280px + 0.75rem)" : "0.75rem",
+                  // The radio list moves into "Add radio", so the tiles
+                  // start at the left edge.
+                  left: "0.75rem",
                   right: panelOpen ? "calc(380px + 2.5rem)" : "2.5rem",
                 }
           }
@@ -790,6 +792,23 @@ export function OperationsRoute() {
           onReplay={startReplay}
           onReorder={reorderTracked}
           onBringForward={bringTrackedForward}
+          addRadio={
+            visibleLayers.devices ? (
+              <RadioFleetPanel
+                floating
+                devices={mapDevices}
+                kind={hasBothKinds ? deviceKind : null}
+                onKind={setDeviceKind}
+                kindCounts={hasBothKinds ? kindCounts : null}
+                statuses={radioStatuses}
+                filter={radioFilter}
+                onFilter={setRadioFilter}
+                trackedIds={trackedIds}
+                onTrack={trackRadio}
+                onOpen={openRadioCard}
+              />
+            ) : null
+          }
         />
       ) : null}
 
@@ -812,7 +831,8 @@ export function OperationsRoute() {
       {liveMode ? <LiveTourBar tour={tour} /> : null}
 
 
-      {visibleLayers.devices && !(narrow && gridActive) ? (
+      {/* While tiles fill the screen the list lives in their "Add radio". */}
+      {visibleLayers.devices && !gridActive ? (
         <RadioFleetPanel
           devices={mapDevices}
           kind={hasBothKinds ? deviceKind : null}

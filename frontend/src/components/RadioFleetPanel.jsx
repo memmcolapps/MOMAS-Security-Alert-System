@@ -50,7 +50,28 @@ const KINDS = [
   { key: "vehicle", label: "Vehicles" },
 ];
 
-export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, filter, onFilter, trackedIds, onTrack, onOpen, open, onToggle, header }) {
+/**
+ * `floating`: the same list as a popover, for when tracked-radio tiles fill
+ * the screen. The caller places it; it is always open and its search box
+ * takes the focus, so picking several radios in a row is type, click, type.
+ */
+export function RadioFleetPanel({
+  devices,
+  kind,
+  onKind,
+  kindCounts,
+  statuses,
+  filter,
+  onFilter,
+  trackedIds,
+  onTrack,
+  onOpen,
+  open,
+  onToggle,
+  header,
+  floating = false,
+}) {
+  const listOpen = floating || open;
   const [query, setQuery] = useState("");
 
   // Every registered radio in service, with what the map knows about it - or
@@ -87,8 +108,14 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
   }, [fleet, filter, query]);
 
   return (
-    <section className="glass-panel absolute left-16 top-[calc(var(--ops-chrome)+0.75rem)] z-[1000] flex max-h-[calc(100vh-var(--ops-chrome)-6rem)] w-[280px] flex-col rounded-md">
-      <div className="px-3 pt-2">{header}</div>
+    <section
+      className={
+        floating
+          ? "flex max-h-[min(70vh,560px)] w-[300px] flex-col rounded-lg border border-white/10 bg-neutral-950 pt-1 shadow-2xl shadow-black/60"
+          : "glass-panel absolute left-16 top-[calc(var(--ops-chrome)+0.75rem)] z-[1000] flex max-h-[calc(100vh-var(--ops-chrome)-6rem)] w-[280px] flex-col rounded-md"
+      }
+    >
+      {header ? <div className="px-3 pt-2">{header}</div> : null}
 
       {/* Only shown when the organization has both Radio and Vehicle. */}
       {kind ? (
@@ -134,16 +161,16 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
             </button>
           );
         })}
-        <button
+        {floating ? null : <button
           onClick={onToggle}
           className="ml-auto inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-bold text-neutral-400 hover:text-neutral-100"
           title={open ? "Hide the radio list" : "Show the radio list"}
         >
           <Radio size={11} /> {open ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-        </button>
+        </button>}
       </div>
 
-      {open ? (
+      {listOpen ? (
         <>
           <label className="mx-3 mb-2 flex items-center gap-1.5 rounded border border-white/10 bg-white/[0.03] px-2 py-1">
             <Search size={11} className="text-neutral-500" />
@@ -151,6 +178,7 @@ export function RadioFleetPanel({ devices, kind, onKind, kindCounts, statuses, f
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Find a radio"
+              autoFocus={floating}
               className="w-full bg-transparent text-[11px] text-neutral-200 outline-none placeholder:text-neutral-600"
             />
           </label>

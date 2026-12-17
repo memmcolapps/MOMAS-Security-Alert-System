@@ -913,3 +913,9 @@ input::-ms-clear {
   height: 16px;
   margin: 5px;
 }
+
+/* While tracked-radio tiles cover the map, the map's own buttons (zoom,
+   recentre, mark, share) would act on a map nobody can see. */
+.tiles-up .ops-map .leaflet-control-container {
+  display: none;
+}
