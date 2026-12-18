@@ -7,7 +7,7 @@ import { useTargetIndex } from "./zone-model";
  * Who a zone can watch (radios, units, people, per organization) and where
  * every radio and drone is right now.
  */
-export function useGeofenceTargets({ orgId, isAdmin, zones, editing }) {
+export function useGeofenceTargets({ orgId, isAdmin, zones, editing, hasDrone }) {
   // Staff see zones from many organizations, so names are loaded for each of
   // them; everyone else has one organization and this is a single request.
   const targetOrgs = useMemo(() => {
@@ -31,7 +31,14 @@ export function useGeofenceTargets({ orgId, isAdmin, zones, editing }) {
 
   // Radios report every 3 s; this map refreshes their positions every 5 s.
   const radiosQuery = useQuery({ queryKey: ["locations"], queryFn: () => getLocations(), refetchInterval: 5_000 });
-  const dronesQuery = useQuery({ queryKey: ["drone-positions"], queryFn: getDronePositions, refetchInterval: 10_000 });
+  // Without the Drones module the server refuses this, and every refusal is
+  // logged as a security event, so only ask when the org has drones.
+  const dronesQuery = useQuery({
+    queryKey: ["drone-positions"],
+    queryFn: getDronePositions,
+    refetchInterval: 10_000,
+    enabled: Boolean(hasDrone),
+  });
 
   const positions = useMemo(() => {
     const map = new Map();

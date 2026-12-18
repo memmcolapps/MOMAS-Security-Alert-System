@@ -7,6 +7,7 @@ import { formatDistance } from "../lib/geo";
 import { circleAroundAssets, grownRing, simplifyRing } from "../lib/fence-placement";
 import { isPlatformOperator, isPlatformStaff } from "../lib/platform-roles";
 import { useMe } from "../lib/use-me";
+import { MODULES, moduleSet } from "../lib/modules";
 import { AROUND_MARGIN_M, EMPTY_ZONE, MAX_STEP_M, hasTarget, isPlaced, newRule, toForm, zonePayload } from "../components/geofences/zone-model";
 import { ZoneMap } from "../components/geofences/ZoneMap";
 import { DEFAULT_RADIUS, MARGINS, PlaceSearch, SIZES, WherePicker } from "../components/geofences/WherePicker";
@@ -41,6 +42,7 @@ export function GeofencesRoute() {
   const user = meQuery.data?.user;
   const isAdmin = isPlatformStaff(user);
   const membership = user?.active_membership || user?.memberships?.[0];
+  const hasDrone = (isAdmin ? new Set(MODULES) : moduleSet(membership?.modules)).has("drone");
   const canManage = isPlatformOperator(user) || ["org_owner", "org_admin", "unit_admin", "admin"].includes(membership?.role);
 
   const zonesQuery = useQuery({ queryKey: ["geofences"], queryFn: listGeofences, refetchInterval: 30_000 });
@@ -55,6 +57,7 @@ export function GeofencesRoute() {
     isAdmin,
     zones,
     editing,
+    hasDrone,
   });
   const { highlighted, placed, crossed, expanded, previewQuery, verdictByKey, focusRule, members, breachTotal } = useZonePreview({
     editing,
