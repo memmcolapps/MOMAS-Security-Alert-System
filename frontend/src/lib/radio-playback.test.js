@@ -53,6 +53,16 @@ test("walking plays back smoothly through the points, at walking pace", () => {
   }
 });
 
+test("seeking in either direction uses the last fix at a timestamp, even with duplicates", () => {
+  const path = [pt(0, 0, 0), pt(50, 0, 5), pt(60, 0, 5), pt(110, 0, 10)];
+  const track = { path };
+  assert.equal(sampleTrack(track, T0 + 10_000).moving, false);
+  assert.equal(sampleTrack(track, T0 + 5000).lat, path[2].lat);
+  assert.equal(sampleTrack(track, T0 + 2500).lat, (path[0].lat + path[1].lat) / 2);
+  assert.equal(sampleTrack(track, T0 + 7500).lat, (path[2].lat + path[3].lat) / 2);
+  assert.equal(sampleTrack(track, T0).moving, false);
+});
+
 test("setting off after standing still does not smear the move over the wait", () => {
   const still = [];
   for (let sec = 0; sec <= 120; sec += 5) still.push(pt(0, 0, sec));

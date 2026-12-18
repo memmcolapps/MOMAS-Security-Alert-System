@@ -120,3 +120,23 @@ test("a silence where the radio stood still is part of the stop", () => {
   const story = itinerary(fleet.movers[0]).map((entry) => entry.kind);
   assert.deepEqual(story, ["stop", "trip"]);
 });
+
+test("cluster ties follow input order, including across the date line", () => {
+  const at = (lat, lon) => ({ path: [{ lat, lon }] });
+  const radios = [at(10, 179.9), at(4, 8), at(4.1, 8), at(10, -179.9)];
+  assert.deepEqual(mainCluster(radios), { inside: [radios[0], radios[3]], outside: [radios[1], radios[2]] });
+  assert.deepEqual(mainCluster([]), { inside: [], outside: [] });
+});
+
+test("seeking between trips keeps inclusive boundaries, previous stop time and silence", () => {
+  const path = [0, 30, 150, 180].map((sec, i) => ({ t: sec * 1000, lat: i * 0.001, lon: 0, jump: i === 2 }));
+  const radio = { raw: path, path, spells: movingSpells(path), stops: [] };
+  assert.deepEqual(radioStateAt(radio, 180001), { kind: "stopped", since: 180000 });
+  assert.deepEqual(radioStateAt(radio, 150000), { kind: "moving", since: 150000 });
+  assert.deepEqual(radioStateAt(radio, 30001), { kind: "stopped", since: 30000 });
+  assert.deepEqual(radioStateAt(radio, 30000), { kind: "moving", since: 0 });
+  assert.deepEqual(radioStateAt(radio, 300001), { kind: "silent", since: 180000 });
+  const trips = itinerary(radio);
+  assert.equal(trips.length, 2);
+  assert.ok(trips.every((trip) => trip.distanceM > 110 && trip.distanceM < 112));
+});

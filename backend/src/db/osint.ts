@@ -3,13 +3,24 @@ import { scoreEvidenceItem } from "../osint/confidence";
 import { queryWithRetry } from "./pool";
 import { refreshIncidentConfidence } from "./incidents";
 
-export async function upsertSourceItem(p) {
-  const result = await queryWithRetry(
-    `
+// Only numbered placeholders enter the SQL. Values (including JSON and dates)
+// still go through the same pg parameter conversion as single-row writes.
+function valueRows(rows: any[][]) {
+  let index = 0;
+  const values = rows.map((row) => "(" + row.map(() => `$${++index}`).join(",") + ")").join(",");
+  return { values, params: rows.flat() };
+}
+
+async function writeSources(items: any[]) {
+  const { values, params } = valueRows(items.map((p) => [
+    p.external_id, p.source_type, p.source ?? null, p.title ?? null, p.description ?? null,
+    p.content_text ?? null, p.source_url ?? null, p.published_at ?? null, p.raw ?? {}, p.status ?? "pending",
+  ]));
+  const { rows } = await queryWithRetry(`
     INSERT INTO source_items
       (external_id, source_type, source, title, description, content_text,
        source_url, published_at, raw, status)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    VALUES ${values}
     ON CONFLICT (external_id) DO UPDATE SET
       source_type  = EXCLUDED.source_type,
       source       = COALESCE(EXCLUDED.source, source_items.source),
@@ -24,26 +35,41 @@ export async function upsertSourceItem(p) {
                      END,
       updated_at   = NOW()
     RETURNING *, (xmax = 0) AS _inserted
-  `,
-    [
-      p.external_id,
-      p.source_type,
-      p.source ?? null,
-      p.title ?? null,
-      p.description ?? null,
-      p.content_text ?? null,
-      p.source_url ?? null,
-      p.published_at ?? null,
-      p.raw ?? {},
-      p.status ?? "pending",
-    ],
-  );
-  return result.rows[0] || null;
+  `, params);
+  return rows;
+}
+
+export async function upsertSourceItem(item) {
+  const rows = await writeSources([item]);
+  return rows[0] || null;
 }
 
 export async function upsertSourceItems(items) {
   const rows = [];
-  for (const item of items) rows.push(await upsertSourceItem(item));
+  for (let start = 0; start < items.length;) {
+    // Postgres cannot update the same key twice in one INSERT. Split before
+    // duplicates so only the first occurrence can count as newly inserted.
+    const keys = new Set<string>();
+    let end = start;
+    while (end < items.length && end - start < 100) {
+      const key = String(items[end].external_id);
+      if (keys.has(key)) break;
+      keys.add(key);
+      end++;
+    }
+    const batch = items.slice(start, end);
+    try {
+      const saved = await writeSources(batch);
+      const byKey = new Map(saved.map((row) => [row.external_id, row]));
+      for (const key of keys) rows.push(byKey.get(key));
+    } catch (error) {
+      // For invalid data or conflicting lock order the statement rolled back.
+      // Retain the previous per-item behaviour up to the first failing item.
+      if (batch.length === 1 || !/^(22|23|40P01)/.test(error?.code)) throw error;
+      for (const item of batch) rows.push(await upsertSourceItem(item));
+    }
+    start = end;
+  }
   return rows;
 }
 
@@ -452,20 +478,23 @@ export async function deleteWatchlist(id, organizationId = null) {
   return rowCount > 0;
 }
 
-export async function upsertOsintEntities(sourceItemId, entities) {
-  const rows = [];
-  for (const entity of entities || []) {
-    const result = await queryWithRetry(
-      `INSERT INTO osint_entities (source_item_id, entity_type, value, confidence)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (source_item_id, entity_type, value) DO UPDATE SET
-         confidence = GREATEST(osint_entities.confidence, EXCLUDED.confidence)
-       RETURNING *`,
-      [sourceItemId, entity.entity_type, entity.value, entity.confidence || 70],
-    );
-    if (result.rows[0]) rows.push(result.rows[0]);
-  }
+// The extractor de-duplicates (type, value) within each source item.
+export async function writeOsintEntities(entities: any[], returnRows = false) {
+  if (!entities.length) return [];
+  const { values, params } = valueRows(entities.map((e) => [e.source_item_id, e.entity_type, e.value, e.confidence || 70]));
+  const { rows } = await queryWithRetry(
+    `INSERT INTO osint_entities (source_item_id, entity_type, value, confidence)
+     VALUES ${values}
+     ON CONFLICT (source_item_id, entity_type, value) DO UPDATE SET
+       confidence = GREATEST(osint_entities.confidence, EXCLUDED.confidence)
+     ${returnRows ? "RETURNING *" : ""}`,
+    params,
+  );
   return rows;
+}
+
+export async function upsertOsintEntities(sourceItemId, entities) {
+  return writeOsintEntities((entities || []).map((e) => ({ ...e, source_item_id: sourceItemId })), true);
 }
 
 export async function listEntitiesForSourceItem(sourceItemId) {
@@ -501,10 +530,14 @@ export async function listOsintEntities({ q, entity_type, limit = 100 }: any = {
   return rows;
 }
 
-export async function upsertOsintAlert({ watchlist_id, source_item_id, title, reason, score = 0 }) {
+export async function upsertOsintAlerts(alerts: any[]) {
+  if (!alerts.length) return [];
+  const { values, params } = valueRows(alerts.map((a) => [
+    a.watchlist_id, a.source_item_id, a.title || null, a.reason || null, a.score || 0,
+  ]));
   const { rows } = await queryWithRetry(
     `INSERT INTO osint_alerts (watchlist_id, source_item_id, title, reason, score)
-     VALUES ($1,$2,$3,$4,$5)
+     VALUES ${values}
      ON CONFLICT (watchlist_id, source_item_id) DO UPDATE SET
        title = EXCLUDED.title,
        reason = EXCLUDED.reason,
@@ -512,8 +545,16 @@ export async function upsertOsintAlert({ watchlist_id, source_item_id, title, re
        matched_at = NOW(),
        updated_at = NOW()
      RETURNING *, xmax = 0 AS created`,
-    [watchlist_id, source_item_id, title || null, reason || null, score || 0],
+    params,
   );
+  // RETURNING order is unspecified. Publish alerts in item/watchlist order.
+  const key = (a) => `${a.source_item_id}:${a.watchlist_id}`;
+  const saved = new Map(rows.map((row) => [key(row), row]));
+  return alerts.map((a) => saved.get(key(a)));
+}
+
+export async function upsertOsintAlert(alert) {
+  const rows = await upsertOsintAlerts([alert]);
   return rows[0];
 }
 

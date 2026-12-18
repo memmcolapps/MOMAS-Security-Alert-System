@@ -37,6 +37,15 @@ function wordBoundary(value: string) {
   return new RegExp(`(^|[^a-z0-9])(${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?=$|[^a-z0-9])`, "i");
 }
 
+// These non-global expressions have no cursor and can be reused across reports.
+const patterns = [
+  { type: "location", values: STATE_NAMES, confidence: 82 },
+  { type: "actor", values: ACTOR_PATTERNS, confidence: 76 },
+  { type: "organization", values: ORG_PATTERNS, confidence: 74 },
+].flatMap(({ type, values, confidence }) =>
+  values.map((value) => ({ type, value, confidence, pattern: wordBoundary(value) })),
+);
+
 function normalize(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
@@ -55,16 +64,8 @@ function extractEntitiesFromText(text: string) {
   const seen = new Set<string>();
   const entities: any[] = [];
 
-  for (const state of STATE_NAMES) {
-    if (wordBoundary(state).test(body)) addEntity(seen, entities, "location", state, 82);
-  }
-
-  for (const actor of ACTOR_PATTERNS) {
-    if (wordBoundary(actor).test(body)) addEntity(seen, entities, "actor", actor, 76);
-  }
-
-  for (const org of ORG_PATTERNS) {
-    if (wordBoundary(org).test(body)) addEntity(seen, entities, "organization", org, 74);
+  for (const { type, value, confidence, pattern } of patterns) {
+    if (pattern.test(body)) addEntity(seen, entities, type, value, confidence);
   }
 
   const roadMatches = body.matchAll(/\b([A-Z][a-z]+(?:[- ][A-Z][a-z]+){1,4})\s+(?:road|highway|expressway|axis|route)\b/g);

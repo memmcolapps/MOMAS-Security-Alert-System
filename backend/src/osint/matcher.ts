@@ -35,8 +35,7 @@ function watchlistTerms(queryText: string) {
     .filter(Boolean);
 }
 
-function watchlistMatches(watchlist: any, haystack: string, item: any) {
-  const terms = watchlistTerms(watchlist.query_text);
+function watchlistMatches(watchlist: any, haystack: string, item: any, terms = watchlistTerms(watchlist.query_text)) {
   if (!terms.length) return null;
   const sourceConfidence = Number(item.confidence_score || 0);
   if (sourceConfidence < Number(watchlist.min_confidence || 0)) return null;
@@ -53,6 +52,49 @@ function watchlistMatches(watchlist: any, haystack: string, item: any) {
   return { terms, hits, score };
 }
 
+function extractItem(item) {
+  const text = sourceText(item) || item.title || "";
+  return extractEntitiesFromText(`${item.title || ""}\n${text}`);
+}
+
+function prepareWatchlists(watchlists) {
+  return watchlists.filter((w) => w.enabled).map((watchlist) => ({
+    watchlist, terms: watchlistTerms(watchlist.query_text),
+  }));
+}
+
+function matchesFor(item, entities, candidates) {
+  const haystack = itemSearchText(item, entities);
+  const matches = [];
+  for (const { watchlist, terms } of candidates) {
+    const match = watchlistMatches(watchlist, haystack, item, terms);
+    if (!match) continue;
+    const alert = {
+      watchlist_id: watchlist.id,
+      source_item_id: item.id,
+      title: item.title,
+      reason: `Matched ${watchlist.rule_type || "all_terms"}: ${match.hits.join(", ")}`,
+      score: match.score,
+    };
+    matches.push({ item, watchlist, alert });
+  }
+  return matches;
+}
+
+function publishAlert({ item, watchlist }, alert) {
+  if (!alert?.created) return;
+  bus.emit("osint:alert", {
+    ...alert,
+    organization_id: watchlist.organization_id ?? null,
+    watchlist_name: watchlist.name,
+    watchlist_severity: watchlist.severity,
+    source: item.source,
+    source_type: item.source_type,
+    source_url: item.source_url,
+    published_at: item.published_at,
+  });
+}
+
 /**
  * Extract entities for one source item, match it against watchlists, and
  * upsert alerts. Pass `watchlists` to reuse a preloaded set (batch ingest);
@@ -62,39 +104,17 @@ async function runWatchlistMatch(
   item: any,
   { organizationId = null, watchlists = null }: { organizationId?: number | null; watchlists?: any[] | null } = {},
 ) {
-  const text = sourceText(item) || item.title || "";
-  const extracted = extractEntitiesFromText(`${item.title || ""}\n${text}`);
-  const entities = await db.upsertOsintEntities(item.id, extracted);
-  const candidates = watchlists ?? (await db.listWatchlists({ organizationId }));
-  const haystack = itemSearchText(item, entities.length ? entities : extracted);
+  const extracted = extractItem(item);
+  const saved = await db.upsertOsintEntities(item.id, extracted);
+  const entities = saved.length ? saved : extracted;
+  const candidates = prepareWatchlists(watchlists ?? (await db.listWatchlists({ organizationId })));
   const alerts = [];
-
-  for (const watchlist of candidates.filter((w: any) => w.enabled)) {
-    const match = watchlistMatches(watchlist, haystack, item);
-    if (!match) continue;
-    const alert = await db.upsertOsintAlert({
-      watchlist_id: watchlist.id,
-      source_item_id: item.id,
-      title: item.title,
-      reason: `Matched ${watchlist.rule_type || "all_terms"}: ${match.hits.join(", ")}`,
-      score: match.score,
-    });
-    if (alert?.created) {
-      bus.emit("osint:alert", {
-        ...alert,
-        organization_id: watchlist.organization_id ?? null,
-        watchlist_name: watchlist.name,
-        watchlist_severity: watchlist.severity,
-        source: item.source,
-        source_type: item.source_type,
-        source_url: item.source_url,
-        published_at: item.published_at,
-      });
-    }
+  for (const match of matchesFor(item, entities, candidates)) {
+    const alert = await db.upsertOsintAlert(match.alert);
+    publishAlert(match, alert);
     alerts.push(alert);
   }
-
-  return { entities: entities.length ? entities : extracted, alerts };
+  return { entities, alerts };
 }
 
 /**
@@ -117,11 +137,45 @@ async function ingestAndMatch(items: any[]) {
   }
   if (!active.length) return rows;
 
-  for (const row of fresh) {
+  const candidates = prepareWatchlists(active);
+  // At most 40 entities per report. Bound alerts as well so even large
+  // watchlists stay well below PostgreSQL's parameter limit.
+  const size = Math.max(1, Math.min(100, Math.floor(5000 / active.length)));
+  for (let start = 0; start < fresh.length; start += size) {
+    const batch = fresh.slice(start, start + size);
     try {
-      await runWatchlistMatch(row, { watchlists: active });
+      const entities = [];
+      const matches = [];
+      for (const item of batch) {
+        const extracted = extractItem(item);
+        for (const entity of extracted) entities.push({ ...entity, source_item_id: item.id });
+        // Upserting an entity only changes confidence, never its search text.
+        for (const match of matchesFor(item, extracted, candidates)) matches.push(match);
+      }
+      await db.writeOsintEntities(entities);
+      for (let i = 0; i < matches.length; i += 5000) {
+        const group = matches.slice(i, i + 5000);
+        const alerts = await db.upsertOsintAlerts(group.map((m) => m.alert));
+        // A listener failure must not suppress later alerts already committed.
+        group.forEach((match, index) => {
+          try {
+            publishAlert(match, alerts[index]);
+          } catch (error) {
+            console.error("[OSINT] alert delivery failed:", error instanceof Error ? error.message : error);
+          }
+        });
+      }
     } catch (error) {
-      console.error("[OSINT] watchlist match failed:", error instanceof Error ? error.message : error);
+      // A failed multi-row statement rolls back as a unit. Isolate bad
+      // reports on the original path; re-matches never re-emit an alert.
+      console.warn("[OSINT] retrying watchlist batch individually:", error instanceof Error ? error.message : error);
+      for (const item of batch) {
+        try {
+          await runWatchlistMatch(item, { watchlists: active });
+        } catch (itemError) {
+          console.error("[OSINT] watchlist match failed:", itemError instanceof Error ? itemError.message : itemError);
+        }
+      }
     }
   }
   return rows;

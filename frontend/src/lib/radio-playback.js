@@ -235,15 +235,30 @@ function guessFrom(path, index, elapsedMs) {
   };
 }
 
+/** Index of the last path point at or before t (-1 before the first). */
+export function pathIndexAt(path, t) {
+  let lo = 0;
+  let hi = path.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (path[mid].t <= t) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
+}
+
 /** Where the radio was at renderT, and how it was moving. */
 export function sampleTrack(track, renderT) {
   const path = track.path;
   if (!path.length) return null;
   if (renderT <= path[0].t) return { lat: path[0].lat, lon: path[0].lon, moving: false, bearing: null, speedMs: 0 };
-  for (let index = 0; index < path.length - 1; index += 1) {
+  const index = pathIndexAt(path, renderT);
+  if (index >= 0 && index < path.length - 1) {
     const a = path[index];
     const b = path[index + 1];
-    if (renderT >= b.t) continue;
     // A jump is not a path: the radio went quiet. While it was travelling, keep
     // it going for a while; otherwise hold where it was last seen, then appear.
     if (b.jump) return guessFrom(path, index, renderT - a.t) ?? { lat: a.lat, lon: a.lon, moving: false, bearing: null, speedMs: 0 };

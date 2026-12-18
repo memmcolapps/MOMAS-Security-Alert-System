@@ -2,36 +2,14 @@ import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { createBaseMap } from "../lib/base-map";
 import { escapeHtml } from "../lib/domain";
-import { mainCluster, pathIndexAt, radioStateAt } from "../lib/fleet-replay";
+import { mainCluster, radioStateAt } from "../lib/fleet-replay";
+import { routePieces, updateTrail } from "../lib/replay-trail";
 import { replayPosition } from "../lib/radio-replay";
 import { formatDuration, formatTime } from "../lib/format";
 
 // Kept clear for the fleet panel on the left and the timeline along the bottom.
 const FIT_PADDING = { paddingTopLeft: [380, 90], paddingBottomRight: [60, 170], maxZoom: 17 };
 const TAIL_MS = 10 * 60_000;
-// The route up to t, split wherever the radio jumped, ending where it is now.
-function routeUpTo(path, t, here, sinceT = -Infinity) {
-  const pieces = [];
-  let piece = [];
-  const last = pathIndexAt(path, t);
-  for (let index = 0; index <= last; index += 1) {
-    const point = path[index];
-    if (point.t < sinceT) continue;
-    if (point.jump && piece.length) {
-      pieces.push(piece);
-      piece = [];
-    }
-    piece.push([point.lat, point.lon]);
-  }
-  const next = path[last + 1];
-  if (here && piece.length && next && !next.jump) piece.push([here.lat, here.lon]);
-  if (piece.length) pieces.push(piece);
-  return pieces;
-}
-
-function wholeRoute(path) {
-  return routeUpTo(path, Infinity, null);
-}
 
 const stillTooltip = (radio, name) => `${escapeHtml(name)} · stayed put · ${formatTime(radio.firstAt)}–${formatTime(radio.lastAt)}`;
 
@@ -106,7 +84,7 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
       const name = namesRef.current(radio.uid);
       const safeName = escapeHtml(name);
       const click = () => onFocusRef.current(radio.uid);
-      const future = L.polyline(wholeRoute(radio.path), {
+      const future = L.polyline(routePieces(radio.path), {
         renderer: layers.renderer,
         color: radio.colour,
         weight: 3,
@@ -117,11 +95,13 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
       })
         .on("click", click)
         .bindTooltip(safeName, { sticky: true, direction: "top" });
-      const done = L.polyline([], { renderer: layers.renderer, color: radio.colour, weight: 4, opacity: 0.95, interactive: false });
+      const style = { renderer: layers.renderer, color: radio.colour, weight: 4, opacity: 0.95, interactive: false };
+      const trail = { history: L.polyline([], style), tip: L.polyline([], style) };
+      const done = L.featureGroup([trail.history, trail.tip]);
       const head = L.marker([radio.path[0].lat, radio.path[0].lon], { icon: headIcon(radio.colour, name), zIndexOffset: 1000 })
         .on("click", click)
         .bindTooltip(safeName, { direction: "top", offset: [0, -10] });
-      entriesRef.current.set(radio.uid, { radio, future, done, head, state: null });
+      entriesRef.current.set(radio.uid, { radio, future, done, head, trail });
     }
     for (const radio of fleet.still) {
       const marker = L.circleMarker([radio.lat, radio.lon], { radius: 4, color: "#0a0a0a", weight: 1, fillColor: "#a3a3a3", fillOpacity: 0.85 })
@@ -227,7 +207,8 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
   useEffect(() => {
     if (t == null) return;
     for (const entry of entriesRef.current.values()) {
-      const { radio, head, done } = entry;
+      const { radio, head, trail } = entry;
+      if (hiddenIds.has(radio.uid)) continue;
       const state = radioStateAt(radio, t);
       const here = replayPosition(radio, t);
       if (here) head.setLatLng([here.lat, here.lon]);
@@ -241,7 +222,7 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
         if (arrow) arrow.style.transform = here?.moving ? `rotate(${Math.round(here.bearing)}deg)` : "";
         arrow?.classList.toggle("rp-show", Boolean(here?.moving));
       }
-      done.setLatLngs(routeUpTo(radio.path, t, here, trailMode === "tail" ? t - TAIL_MS : -Infinity));
+      updateTrail(trail, radio.path, t, here, trailMode === "tail" ? t - TAIL_MS : -Infinity);
     }
     // Follow the focused radio, panning only when it nears the edge.
     const map = mapRef.current;
@@ -253,7 +234,7 @@ export function ReplayMap({ fleet, time: t, focusId, trailMode, hiddenIds, showS
         map.panTo([here.lat, here.lon], { animate: true, duration: 0.4 });
       }
     }
-  }, [t, trailMode, fleet, follow, focusId]);
+  }, [t, trailMode, fleet, follow, focusId, hiddenIds]);
 
   return (
     <>

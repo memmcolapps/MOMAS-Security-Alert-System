@@ -4,8 +4,11 @@
 // Replay tab and the map never disagree about whether a radio moved.
 
 import { MOTION } from "./radio-motion.js";
-import { distanceMetres } from "./geo.js";
+import { distanceMetres, EARTH_RADIUS_M, toDeg } from "./geo.js";
+import { pathIndexAt } from "./radio-playback.js";
 import { buildReplay } from "./radio-replay.js";
+
+export { pathIndexAt };
 
 // A radio "moved" when its cleaned route covers at least this much ground.
 // Drift around a desk is already removed by buildPath; this keeps a radio
@@ -132,28 +135,45 @@ const CLUSTER_RADIUS_M = 60_000;
  * from it. The centre is the radio with the most others near it.
  */
 export function mainCluster(radios) {
+  if (radios.length < 2) return { inside: [...radios], outside: [] };
   const centres = radios.map((radio) => {
-    const n = radio.path.length || 1;
-    return {
-      lat: radio.path.reduce((sum, point) => sum + point.lat, 0) / n,
-      lon: radio.path.reduce((sum, point) => sum + point.lon, 0) / n,
-    };
-  });
-  let best = -1;
-  let bestCount = -1;
-  centres.forEach((centre, index) => {
-    const count = centres.filter((other) => distanceMetres(centre, other) <= CLUSTER_RADIUS_M).length;
-    if (count > bestCount) {
-      best = index;
-      bestCount = count;
+    let lat = 0;
+    let lon = 0;
+    for (const point of radio.path) {
+      lat += point.lat;
+      lon += point.lon;
     }
+    const n = radio.path.length || 1;
+    return { lat: lat / n, lon: lon / n, count: 1 };
   });
-  if (best < 0) return { inside: [], outside: [] };
-  const near = (index) => distanceMetres(centres[best], centres[index]) <= CLUSTER_RADIUS_M;
-  return {
-    inside: radios.filter((_, index) => near(index)),
-    outside: radios.filter((_, index) => !near(index)),
-  };
+  // A local fleet often fits around the first radio, the best possible count.
+  if (centres.every((point) => distanceMetres(centres[0], point) <= CLUSTER_RADIUS_M)) {
+    return { inside: [...radios], outside: [] };
+  }
+
+  // Latitude alone gives a lower bound on distance. Sweep only that band,
+  // counting each pair once. Keep the original order for ties and output.
+  const band = toDeg(CLUSTER_RADIUS_M / EARTH_RADIUS_M);
+  const sorted = [...centres].sort((a, b) => a.lat - b.lat);
+  for (let i = 0; i < sorted.length; i += 1) {
+    const a = sorted[i];
+    for (let j = i + 1; j < sorted.length; j += 1) {
+      const b = sorted[j];
+      if (b.lat - a.lat > band) break;
+      if (distanceMetres(a, b) <= CLUSTER_RADIUS_M) {
+        a.count += 1;
+        b.count += 1;
+      }
+    }
+  }
+  const best = centres.reduce((a, b) => b.count > a.count ? b : a);
+  const inside = [];
+  const outside = [];
+  centres.forEach((point, index) => {
+    const group = distanceMetres(best, point) <= CLUSTER_RADIUS_M ? inside : outside;
+    group.push(radios[index]);
+  });
+  return { inside, outside };
 }
 
 /** How many radios were moving in each slice of the window. */
@@ -185,19 +205,16 @@ export function nextBusyTime(bins, t) {
   return next ? next.from : null;
 }
 
-/** Index of the last path point at or before t (-1 before the first). */
-export function pathIndexAt(path, t) {
+// Moving spells and stops are chronological and don't overlap within each list.
+function lastStarted(intervals, t) {
   let lo = 0;
-  let hi = path.length - 1;
-  let found = -1;
-  while (lo <= hi) {
+  let hi = intervals.length;
+  while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (path[mid].t <= t) {
-      found = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
+    if (intervals[mid].from <= t) lo = mid + 1;
+    else hi = mid;
   }
-  return found;
+  return intervals[lo - 1];
 }
 
 /**
@@ -206,12 +223,11 @@ export function pathIndexAt(path, t) {
  */
 export function radioStateAt(radio, t) {
   if (!radio.raw.length || t < radio.raw[0].t) return { kind: "before" };
-  const spell = radio.spells.find((s) => t >= s.from && t <= s.to);
-  if (spell) return { kind: "moving", since: spell.from };
+  const spell = lastStarted(radio.spells, t);
+  if (spell && t <= spell.to) return { kind: "moving", since: spell.from };
   const lastFix = radio.raw[pathIndexAtRaw(radio.raw, t)];
   if (t - lastFix.t > MOTION.maxGlideGapSec * 1000) return { kind: "silent", since: lastFix.t };
-  const previous = [...radio.spells].reverse().find((s) => s.to <= t);
-  return { kind: "stopped", since: previous ? previous.to : radio.raw[0].t };
+  return { kind: "stopped", since: spell ? spell.to : radio.raw[0].t };
 }
 
 function pathIndexAtRaw(raw, t) {
@@ -241,14 +257,20 @@ const TRIP_MIN_M = 40;
  */
 export function itinerary(radio) {
   const stops = radio.stops.map((stop) => ({ kind: "stop", from: stop.from, to: stop.to, lat: stop.lat, lon: stop.lon }));
-  const insideStop = (entry) => stops.some((stop) => entry.from >= stop.from && entry.to <= stop.to);
+  const insideStop = (entry) => {
+    const stop = lastStarted(stops, entry.from);
+    return stop && entry.to <= stop.to;
+  };
   const entries = [...stops];
+  // Both lists are chronological. Each segment can belong to at most one trip.
+  let segment = 1;
   for (const spell of radio.spells) {
     let distanceM = 0;
-    for (let index = 1; index < radio.path.length; index += 1) {
-      const a = radio.path[index - 1];
-      const b = radio.path[index];
-      if (!b.jump && a.t >= spell.from && b.t <= spell.to) distanceM += distanceMetres(a, b);
+    while (segment < radio.path.length && radio.path[segment].t <= spell.to) {
+      const a = radio.path[segment - 1];
+      const b = radio.path[segment];
+      if (!b.jump && a.t >= spell.from) distanceM += distanceMetres(a, b);
+      segment += 1;
     }
     const trip = { kind: "trip", from: spell.from, to: spell.to, distanceM };
     if (distanceM >= TRIP_MIN_M && !insideStop(trip)) entries.push(trip);

@@ -6,14 +6,20 @@
  * platform route asks requirePlatform whether to run at all. A tier that ranks
  * wrong here is a cross-tenant read or an unauthorised write everywhere else.
  */
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 const usersById = new Map<number, any>();
 
+// Bun shares module mocks across test files. Preserve unrelated database
+// functions and restore the original exports when this suite finishes.
+const realDb = { ...await import("./db") };
 mock.module("./db", () => ({
+  ...realDb,
   getUserById: async (id: number) => usersById.get(Number(id)) ?? null,
   getMembershipsForUser: async () => [],
 }));
+
+afterAll(() => { mock.module("./db", () => realDb); });
 
 const { env } = await import("./config");
 const {

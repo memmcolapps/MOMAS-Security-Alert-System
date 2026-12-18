@@ -260,19 +260,20 @@ const PLACES = [
 ];
 
 // Build a sorted list (longest names first so they match before substrings)
-const SORTED_PLACES = [...PLACES].sort((a, b) => b.name.length - a.name.length);
+const SORTED_PLACES = [...PLACES]
+  .sort((a, b) => b.name.length - a.name.length)
+  .map((place) => ({ ...place, pattern: placePattern(place.name) }));
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function hasPlaceToken(text, name) {
-  const normalized = String(text || '').toLowerCase();
-  const escaped = escapeRegExp(String(name || '').toLowerCase()).replace(
+function placePattern(name: string) {
+  const escaped = escapeRegExp(name.toLowerCase()).replace(
     /\s+/g,
     '[\\s-]+',
   );
-  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(normalized);
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
 }
 
 function toTitleCase(name) {
@@ -298,7 +299,7 @@ function geocode(locationText) {
   const lower = locationText.toLowerCase();
 
   for (const place of SORTED_PLACES) {
-    if (hasPlaceToken(lower, place.name)) {
+    if (place.pattern.test(lower)) {
       return { lat: place.lat, lon: place.lon, state: place.state, matched: place.name };
     }
   }
@@ -317,10 +318,12 @@ const STATE_NAMES = [
   'Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara',
 ];
 
+const STATE_PATTERNS = STATE_NAMES.map((state) => ({ state, pattern: placePattern(state) }));
+
 function extractState(text) {
   const lower = text.toLowerCase();
-  for (const state of STATE_NAMES) {
-    if (hasPlaceToken(lower, state.toLowerCase())) return state;
+  for (const { state, pattern } of STATE_PATTERNS) {
+    if (pattern.test(lower)) return state;
   }
   return null;
 }
@@ -333,7 +336,8 @@ function extractState(text) {
 // GeoNames, CC BY 4.0. Rebuild with scripts/build-gazetteer.ts.
 import gazetteer from "./nigeria-places.json" with { type: "json" };
 
-const DENSE_PLACES: Array<[string, number, number, string, string, number]> = gazetteer.entries as any;
+type PlaceEntry = [string, number, number, string, string, number];
+const DENSE_PLACES = gazetteer.entries as PlaceEntry[];
 
 // 0.25° cells, roughly 27 km. A lookup reads its own cell and widens outwards
 // only if that comes up empty, so a scan touches a few dozen candidates rather
@@ -342,7 +346,7 @@ const CELL = 0.25;
 const cellKey = (lat: number, lon: number) =>
   `${Math.floor(lat / CELL)}|${Math.floor(lon / CELL)}`;
 
-const PLACE_GRID = new Map<string, Array<[string, number, number, string, string, number]>>();
+const PLACE_GRID = new Map<string, PlaceEntry[]>();
 for (const entry of DENSE_PLACES) {
   const key = cellKey(entry[1], entry[2]);
   const bucket = PLACE_GRID.get(key);
@@ -472,24 +476,45 @@ function placeKey(value) {
     .trim();
 }
 
-const DENSE_BY_NAME = new Map<string, Array<[string, number, number, string, string, number]>>();
-for (const entry of DENSE_PLACES) {
-  const key = placeKey(entry[0]);
-  if (!key) continue;
-  if (!DENSE_BY_NAME.has(key)) DENSE_BY_NAME.set(key, []);
-  DENSE_BY_NAME.get(key)!.push(entry);
+const STATE_KEYS = new Set(STATE_NAMES.map(placeKey));
+
+// Fuzzy matches must be in the same state and start with the same letter.
+// Each bucket also supports exact lookup by normalized name.
+type NameIndex = Map<string, Map<string, PlaceEntry>>;
+
+function indexName(index: NameIndex, name: string, entry: PlaceEntry) {
+  if (!name) return;
+  const key = `${entry[3].toLowerCase()}|${name[0]}`;
+  let bucket = index.get(key);
+  if (!bucket) {
+    bucket = new Map();
+    index.set(key, bucket);
+  }
+  // Prefer the highest population tier, keeping the first entry on ties.
+  const current = bucket.get(name);
+  if (!current || entry[5] > current[5]) bucket.set(name, entry);
 }
 
-// LGA headquarters and other larger places carry a higher population tier;
-// an LGA is matched by its name in the LGA column as well as the place column.
-const LGA_SEATS = new Map<string, [string, number, number, string, string, number]>();
-for (const entry of DENSE_PLACES) {
-  const lga = placeKey(entry[4]);
-  if (!lga) continue;
-  const key = `${entry[3].toLowerCase()}|${lga}`;
-  const current = LGA_SEATS.get(key);
-  if (!current || entry[5] > current[5]) LGA_SEATS.set(key, entry);
+function buildNameIndexes() {
+  const places: NameIndex = new Map();
+  const seats: NameIndex = new Map();
+  const byName = new Map<string, PlaceEntry[]>();
+  for (const entry of DENSE_PLACES) {
+    indexName(seats, placeKey(entry[4]), entry);
+    const name = placeKey(entry[0]);
+    const group = byName.get(name);
+    if (group) group.push(entry);
+    else byName.set(name, [entry]);
+  }
+  // Preserve the original nationwide name order when two spellings are
+  // equally close, even if the first occurrence was in a different state.
+  for (const [name, entries] of byName) {
+    for (const entry of entries) indexName(places, name, entry);
+  }
+  return { places, seats };
 }
+
+const NAME_INDEXES = buildNameIndexes();
 
 // One letter out either way: news copy spells Karim-Lamido as Karim-Lamdo.
 function oneEditApart(a, b) {
@@ -516,21 +541,19 @@ function oneEditApart(a, b) {
 }
 
 function lookupInState(name, state) {
-  const inState = (entries) => (entries || []).filter((entry) => entry[3].toLowerCase() === state.toLowerCase());
-  const exact = inState(DENSE_BY_NAME.get(name));
-  const seat = LGA_SEATS.get(`${state.toLowerCase()}|${name}`);
-  if (exact.length) return { entry: exact.sort((a, b) => b[5] - a[5])[0], level: "place" };
+  const key = `${state.toLowerCase()}|${name[0]}`;
+  const places = NAME_INDEXES.places.get(key);
+  const seats = NAME_INDEXES.seats.get(key);
+  const exact = places?.get(name);
+  if (exact) return { entry: exact, level: "place" };
+  const seat = seats?.get(name);
   if (seat) return { entry: seat, level: "lga" };
-  // Spelling slips, only for names long enough not to collide by chance.
   if (name.length >= 5) {
-    for (const [key, entries] of DENSE_BY_NAME) {
-      if (key[0] !== name[0] || !oneEditApart(key, name)) continue;
-      const found = inState(entries);
-      if (found.length) return { entry: found.sort((a, b) => b[5] - a[5])[0], level: "place" };
+    for (const [candidate, entry] of places || []) {
+      if (oneEditApart(candidate, name)) return { entry, level: "place" };
     }
-    for (const [key, entry] of LGA_SEATS) {
-      const [entryState, lga] = key.split("|");
-      if (entryState === state.toLowerCase() && lga[0] === name[0] && oneEditApart(lga, name)) return { entry, level: "lga" };
+    for (const [candidate, entry] of seats || []) {
+      if (oneEditApart(candidate, name)) return { entry, level: "lga" };
     }
   }
   return null;
@@ -548,7 +571,7 @@ function geocodeStructured(locationText, stateHint = null) {
   const stateKey = placeKey(state);
   for (const part of String(locationText).split(/[,;]/)) {
     const name = placeKey(part);
-    if (!name || name === stateKey || STATE_NAMES.some((s) => placeKey(s) === name)) continue;
+    if (!name || name === stateKey || STATE_KEYS.has(name)) continue;
     const found = lookupInState(name, state);
     if (found) {
       const [placeName, lat, lon, entryState] = found.entry;
